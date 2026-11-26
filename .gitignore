@@ -8,6 +8,7 @@
 !/.github/
 !/app/
 !/handoff/
+!/website/
 !/.claude/
 /app/build/
 .DS_Store
