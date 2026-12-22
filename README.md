@@ -53,7 +53,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset=".github/images/demo-dark.gif">
-    <img src=".github/images/demo.gif" width="320" alt="Sticky Note Scrapbook unfolding from its brass clip to show tips, its notes page, and the wax seal and torn paper looks">
+    <img src=".github/images/demo.gif" width="320" alt="Sticky Note Scrapbook unfolding from its brass clip to show a to-do list and notes with tabs, in the brass clip, wax seal and torn paper looks">
   </picture>
 </p>
 
