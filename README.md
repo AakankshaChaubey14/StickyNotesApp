@@ -22,7 +22,7 @@
 
 <p align="center">
   <a href=".github/images/showcase.mp4">
-    <img src=".github/images/showcase.webp" width="720" alt="Sticky Note Scrapbook on a Mac desktop: the note opens from its clip, a notes page is written, tasks are added and ticked off, and the look switches from brass clip to wax seal">
+    <img src=".github/images/showcase.webp" width="720" alt="Sticky Note Scrapbook on a Mac desktop: the note opens from its clip, a notes page is written, a second note is added, tasks are added and ticked off, and the look switches from brass clip to wax seal">
   </a><br>
   <sub>Click to watch the full video</sub>
 </p>
