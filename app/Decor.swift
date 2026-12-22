@@ -35,10 +35,7 @@ struct WaxSeal: View {
             blob.addCurve(to: P(82, 86), control1: P(100, 53), control2: P(95, 73))
             blob.addCurve(to: P(33, 94), control1: P(69, 97), control2: P(49, 100))
             blob.addCurve(to: P(4, 51), control1: P(15, 88), control2: P(4, 71))
-            blob.addCurve(to: P(8, 27), control1: P(3, 40), control2: P(6, 31))
-            blob.addCurve(to: P(5, 20), control1: P(5, 26), control2: P(3, 23))
-            blob.addCurve(to: P(13, 20), control1: P(7, 17), control2: P(11, 18))
-            blob.addCurve(to: P(50, 4), control1: P(19, 11), control2: P(32, 5))
+            blob.addCurve(to: P(50, 4), control1: P(4, 30), control2: P(24, 5))   // one smooth edge, no drip
             blob.closeSubpath()
             let grad = Gradient(stops: [.init(color: Color(hex: 0xa6b392), location: 0), .init(color: Color(hex: 0x7f8d6b), location: 0.45),
                                         .init(color: Color(hex: 0x617051), location: 0.85), .init(color: Color(hex: 0x4d5a40), location: 1)])

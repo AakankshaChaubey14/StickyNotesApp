@@ -517,6 +517,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 self.home = nil                      // the user dragged it: that's the new spot
                 let o = self.panel.frame.origin
                 UserDefaults.standard.set(Double(o.x), forKey: "panelX"); UserDefaults.standard.set(Double(o.y), forKey: "panelY")
+                self.settleAfterDrag()
             }
         }
         var dragStart: (mouse: NSPoint, origin: NSPoint)?
@@ -579,6 +580,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var autoMoving = false
     private var glideTarget: NSPoint?
     private var glideGen = 0
+    private var settleGen = 0
     private var stateWatch: AnyCancellable?
 
     /// If the open note would spill past the edge of the screen, glide it just far enough to fit.
@@ -608,6 +610,37 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard abs(dx) > 0.5 || abs(dy) > 0.5 else { return }
         if home == nil { home = f.origin }
         glide(to: NSPoint(x: f.minX + dx, y: f.minY + dy))
+    }
+
+    /// A drag can leave the note hanging off the screen. Once the mouse is let go, glide the open note
+    /// back fully on screen (as when it opens), or the folded clip just far enough to be fully visible.
+    private func settleAfterDrag() {
+        settleGen += 1
+        let gen = settleGen
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self, gen == self.settleGen else { return }
+                if NSEvent.pressedMouseButtons != 0 { self.settleAfterDrag(); return }   // still dragging
+                if self.store.state != .hidden { self.fitOnScreen(); return }
+                let target = self.onScreen(self.panel.frame.origin)
+                if abs(target.x - self.panel.frame.minX) > 0.5 || abs(target.y - self.panel.frame.minY) > 0.5 {
+                    UserDefaults.standard.set(Double(target.x), forKey: "panelX"); UserDefaults.standard.set(Double(target.y), forKey: "panelY")
+                    self.glide(to: target, duration: 0.2)
+                }
+            }
+        }
+    }
+
+    /// The window origin that keeps the folded token fully on screen, moved as little as possible.
+    private func onScreen(_ origin: NSPoint) -> NSPoint {
+        let r = store.tokenRect, margin: CGFloat = 12
+        guard r != .zero else { return origin }
+        let t = NSRect(x: origin.x + r.minX, y: origin.y + panel.frame.height - r.maxY, width: r.width, height: r.height)
+        let screen = NSScreen.screens.first { $0.frame.contains(NSPoint(x: t.midX, y: t.midY)) } ?? panel.screen ?? NSScreen.main
+        guard let vis = screen?.visibleFrame else { return origin }
+        let dx = max(0, vis.minX + margin - t.minX) - max(0, t.maxX - (vis.maxX - margin))
+        let dy = max(0, vis.minY + margin - t.minY) - max(0, t.maxY - (vis.maxY + 4))   // up to the menu bar, as moveNote allows
+        return NSPoint(x: origin.x + dx, y: origin.y + dy)
     }
 
     /// Folding back to the token tucks it against the nearest screen edge, measured from where
@@ -665,8 +698,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func registerFonts() {
-        for name in ["LibreCaslonText-Regular", "LibreCaslonText-Bold", "LibreCaslonText-Italic", "LibreCaslonText-BoldItalic",
-                     "GentiumBookPlus-Regular", "GentiumBookPlus-Bold", "GentiumBookPlus-Italic", "GentiumBookPlus-BoldItalic",
+        for name in ["CormorantGaramond", "CormorantGaramond-Italic", "EBGaramond", "EBGaramond-Italic",
                      "ShantellSans-Regular", "ShantellSans-Bold", "ShantellSans-Italic", "ShantellSans-BoldItalic"] {
             if let url = Bundle.main.url(forResource: name, withExtension: "ttf") {
                 CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)

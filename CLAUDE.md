@@ -1,3 +1,13 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Decision log (read every session)
+
+@decisions.md
+
+Whenever Daria and Aakanksha make a decision together, or Daria makes one with you, add it to `decisions.md` under that day's date as a numbered list (1, 2, 3). Newest day goes on top. Mark decisions made with Aakanksha. Longer discussions go in `notes/` as `YYYY-MM-DD-topic.md`.
+
 # Sticky Note Scrapbook
 
 A floating to-do list and notepad for the Mac desktop, styled like a scrapbook page. SwiftUI + AppKit, no dependencies, no network. macOS 15 or later, universal (Apple Silicon and Intel). Open source under MIT.
@@ -62,6 +72,7 @@ Things to know:
 
 ## Git and releases
 
+- **Push only to Aakanksha's repo,** `https://github.com/AakankshaChaubey14/StickyNotesApp.git` (remote `aakanksha`). Never push to Daria's private `origin` (`dmeshcheriakova136/sticky-note-scrapbook`). That repo is public, so check what a push contains first.
 - **`.gitignore` is an allowlist.** Only listed top-level paths are uploaded, so a new top-level file must be added there or it silently never reaches GitHub. Check with `git check-ignore -v <file>`.
 - Pushes can fail with HTTP 400 because of the fonts and images. Use `git -c http.postBuffer=524288000 push`.
 - Commit under your own name with your GitHub noreply email, so commits link to your profile.
@@ -98,7 +109,7 @@ The debug snapshot build can time this with a large task file; aim for roughly 1
 - The floating panel has only **B**. Italic (⌘I) and bullets (type `- `, or ⇧⌘7) are keyboard only, on purpose. Bullets are plain `• ` text at the start of a line, so they need no data change.
 - Which task the mouse is over comes from the mouse position (`Store.pointerRow`, set from the app delegate's mouse tracking), not SwiftUI `onHover`. macOS often reported the mouse leaving a task as it reached the ×, so the × hid before it could be clicked.
 - The note only takes clicks on the paper (`Store.hitRect`, with room above for the fastener). A wider margin blocked buttons in apps next to the note.
-- Bold and italic are stored as flags, not fonts, so they survive switching looks. The fonts (Libre Caslon Text, Gentium Book Plus, Shantell Sans) match the website and all have real bold and italic, so `NoteFaces.boldOutline` is 0 for every look. Shantell Sans and Libre Caslon ship as variable fonts; the app bundles static Regular, Bold, Italic and Bold Italic files cut from them.
+- Bold and italic are stored as flags, not fonts, so they survive switching looks. Brass writes in Cormorant Garamond SemiBold, so its bold gets a light extra outline; wax in EB Garamond; torn paper in Shantell Sans Regular 16, as on the website (static files cut from the variable font, with their line height set to 1.42). Notes are set at 0.9x the task size, except on torn paper, where both are 16. v2.8's Libre Caslon and Gentium were tried and reverted.
 
 ## Writing style
 

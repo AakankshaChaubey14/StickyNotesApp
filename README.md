@@ -39,12 +39,12 @@
 
 - 📎 **Open and fold:** click the clip to open your note. Click it again to tuck it away at the edge of your screen.
 - 🖐️ **Move it anywhere:** drag the note by its paper or clip, all the way up to the menu bar if you like.
-- ☑️ **Tick off tasks:** finished tasks move to the bottom. Hover over a task and click **×** to delete it.
+- ☑️ **Tick off tasks:** new tasks go to the top, and finished tasks move to the bottom. Hover over a task and click **×** to delete it.
 - ↕️ **Reorder:** drag the dots to the left of a task to move it up or down. Long lists scroll inside the note, with a thin scroll bar that shows only while you scroll.
 - 👀 **Show more or less:** the note shows your whole list by default. Click **Show less** for a shorter view, and it stays that way until you change it. Adding a task always shows it to you.
 - 📝 **Write notes:** switch to **Notes** at the top of the note for anything that isn't a to-do.
 - 🗂️ **Up to 5 notes:** click **+** on the tabs along the left of the Notes page to add one. Double-click a tab to rename it, or right-click it to rename or delete.
-- ✍️ **Bold and bullets:** select some words and press **B**. In Notes, type **-** and a space to start a bulleted list.
+- ✍️ **Bold, underline and bullets:** select some words and press **B**, or **⌘U** to underline. In Notes, type **-** and a space to start a bulleted list.
 - 🎨 **Three looks:** brass clip, wax seal or torn paper. Switch with the **☰** button.
 - ↺ **Start fresh:** clear the page in one click, with 5 seconds to undo.
 - 🔒 **Private:** your tasks and notes stay on your Mac. No account, no internet, no tracking.
@@ -134,7 +134,7 @@ Tasks and notes are saved in `~/Library/Application Support/StickyNote/`: `scrap
 | `.claude/skills/` | The Claude Code install skill |
 | `.github/` | Feedback forms and the README pictures |
 
-Fonts: Libre Caslon Text (brass clip), Gentium Book Plus (wax seal) and Shantell Sans (torn paper), all under the SIL Open Font License (`app/Resources/OFL.txt`).
+Fonts: Cormorant Garamond (brass clip), EB Garamond (wax seal) and Shantell Sans (torn paper), all under the SIL Open Font License (`app/Resources/OFL.txt`).
 </details>
 
 ## License

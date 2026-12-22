@@ -43,20 +43,24 @@ h1,h2,h3,p{margin:0}
 .hero{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;padding-top:clamp(56px,11vh,120px)}
 .fit{position:relative;width:100%;max-width:1320px;overflow-x:clip;overflow-y:visible}
 .laptop{position:absolute;left:50%;top:0;width:1320px;transform-origin:top center}
-.lid{position:relative;width:1240px;margin:0 auto;padding:16px 16px 20px;border-radius:26px 26px 14px 14px;background:linear-gradient(#141414,#0b0b0b);box-shadow:0 0 0 2px #bdbab5,0 0 0 3px #8f8c87,0 40px 80px -40px rgba(60,30,30,.55)}
+.lid{position:relative;width:1240px;margin:0 auto;padding:16px 16px 20px;border-radius:26px 26px 10px 10px;background:linear-gradient(#141414,#0b0b0b);box-shadow:0 0 0 2px #c4c5c8,0 0 0 3px #8e9094,0 40px 80px -40px rgba(60,30,30,.55)}
 .lid::before{content:"";position:absolute;left:50%;top:6px;width:7px;height:7px;margin-left:-3.5px;border-radius:50%;background:#1f2a2e;box-shadow:inset 0 0 0 1.5px #050505,0 0 0 1px #222}
-.hinge{width:1270px;height:16px;margin:0 auto;border-radius:0 0 12px 12px;background:linear-gradient(#cfccc7,#a9a6a1 60%,#8d8a85);box-shadow:inset 0 1px 0 rgba(255,255,255,.5)}
-.hinge::after{content:"";display:block;width:150px;height:6px;margin:0 auto;border-radius:0 0 8px 8px;background:linear-gradient(#9a9792,#bcb9b4)}
-.deckwrap{height:196px;perspective:2600px;perspective-origin:50% 0%}
-.deck{width:1320px;height:560px;margin:0 auto;transform:rotateX(72deg);transform-origin:top center;border-radius:0 0 34px 34px;padding:30px 70px 0;
-  background:linear-gradient(#dcdad6,#cbc8c3 50%,#bdbab4);box-shadow:inset 0 2px 0 rgba(255,255,255,.6),0 60px 50px -30px rgba(60,40,30,.5)}
-.keys{display:flex;flex-direction:column;gap:9px;padding:14px;border-radius:12px;background:rgba(0,0,0,.08);box-shadow:inset 0 1px 3px rgba(0,0,0,.18)}
+/* Base, modelled on a front-view MacBook Pro mockup: the deck's back edge is as wide as the lid,
+   its front edge ~10% wider, then a thin front lip with the thumb notch */
+.hinge{position:relative;z-index:1;width:1150px;height:9px;margin:-2px auto 0;border-radius:0 0 5px 5px;background:linear-gradient(#0d0d0e,#3b3c3f 70%,#6e7074)}
+.deckwrap{position:relative;height:206px;margin-top:-1px;perspective:6000px;perspective-origin:50% 0%}
+.deck{width:1240px;height:560px;margin:0 auto;transform:rotateX(72deg);transform-origin:top center;border-radius:0 0 30px 30px;padding:34px 178px 0;
+  background:linear-gradient(#e4e5e7,#d3d4d7 45%,#c3c5c8);box-shadow:inset 0 3px 0 rgba(255,255,255,.75),inset 0 0 0 1px rgba(0,0,0,.05)}
+.lip{position:absolute;left:50%;top:189px;width:1361px;height:16px;margin-left:-680.5px;border-radius:0 0 22px 22px;
+  background:linear-gradient(#cfd0d3,#b2b4b8 45%,#8d8f93);box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 26px 30px -14px rgba(50,40,35,.42),0 6px 8px -4px rgba(50,40,35,.3)}
+.lip::after{content:"";position:absolute;left:50%;top:0;width:170px;height:4px;margin-left:-85px;border-radius:0 0 8px 8px;background:linear-gradient(#8f9195,#b4b6ba)}
+.keys{display:flex;flex-direction:column;gap:9px;padding:12px;border-radius:12px;background:rgba(20,20,24,.1);box-shadow:inset 0 1px 3px rgba(0,0,0,.2)}
 .krow{display:flex;gap:9px;height:46px}
 .krow.fn{height:26px}
-.key{flex:1;border-radius:7px;background:linear-gradient(#2a2a2a,#1b1b1b);box-shadow:0 2px 0 #0a0a0a,inset 0 1px 0 rgba(255,255,255,.08);transition:transform .08s,background .08s}
+.key{flex:1;border-radius:7px;background:linear-gradient(#26262a,#18181b);box-shadow:0 2px 0 #08080a,inset 0 1px 0 rgba(255,255,255,.08);transition:transform .08s,background .08s}
 .key.w15{flex:1.5}.key.w18{flex:1.8}.key.w23{flex:2.3}.key.w6{flex:6.2}
 .key.press{transform:translateY(2px);background:linear-gradient(#3a2a30,#2b1c22);box-shadow:0 0 0 #0a0a0a,0 0 18px rgba(232,120,159,.55)}
-.pad{width:480px;height:150px;margin:20px auto 0;border-radius:16px;background:linear-gradient(#d3d0cb,#c6c3be);box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.1),inset 0 2px 4px rgba(0,0,0,.08)}
+.pad{width:520px;height:150px;margin:20px auto 0;border-radius:18px;background:linear-gradient(#d6d7da,#cbccd0);box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.09),inset 0 2px 4px rgba(0,0,0,.07)}
 
 .screen{position:relative;height:755px;border-radius:8px;overflow:hidden;isolation:isolate;user-select:none;-webkit-user-select:none}
 .wall{position:absolute;inset:0;z-index:-2;background:
@@ -550,7 +554,7 @@ footer a{color:var(--muted)}
         </div>
       </div>
       <div class="hinge"></div>
-      <div class="deckwrap" aria-hidden="true"><div class="deck"><div class="keys" id="keys"></div><div class="pad" id="pad"><div class="fingers" id="fingers"><i></i><i></i><i></i></div></div></div></div>
+      <div class="deckwrap" aria-hidden="true"><div class="deck"><div class="keys" id="keys"></div><div class="pad" id="pad"><div class="fingers" id="fingers"><i></i><i></i><i></i></div></div></div><div class="lip"></div></div>
     </div>
   </div>
 
@@ -641,10 +645,10 @@ footer a{color:var(--muted)}
 
   // ── Sky (Daria's): three depths of the app's own art
   var art = {star:'art/star.png', clip:'art/clip.png', seal:'art/seal.png'};
-  [['star','far',22,8,34,30,40,-10,25,52,1],['seal','far',70,14,40,-26,34,0,-20,58,0],['clip','far',40,46,56,34,-30,6,-8,60,0],['star','far',84,78,30,-22,-36,12,40,48,1],
-   ['seal','far',8,58,36,24,-28,-6,14,56,0],['star','far',58,90,28,20,-30,0,30,50,0],['clip','mid',4,24,96,36,46,-14,2,40,0],['star','mid',90,34,62,-40,50,8,52,36,0],
+  [['star','far',22,8,34,30,40,-10,25,52,1],['seal','far',70,14,40,-26,34,0,-20,58,0],['clip','far',40,46,56,34,-30,6,-8,60,0],
+   ['seal','far',8,58,36,24,-28,-6,14,56,0],['star','far',58,90,28,20,-30,0,30,50,0],['clip','mid',4,24,96,36,46,-14,2,40,0],
    ['seal','mid',30,72,70,42,-38,10,-12,42,0],['star','mid',66,62,52,-34,-44,-20,18,38,0],['clip','near',86,4,150,-46,58,10,-6,30,0],['seal','near',-2,80,132,50,-46,-12,10,32,1],
-   ['star','near',88,86,108,-40,-52,18,64,26,0],['star','near',1,4,92,44,40,-24,14,28,0]].forEach(function(b, i){
+   ['star','near',1,4,92,44,40,-24,14,28,0]].forEach(function(b, i){
     var d = document.createElement('div'); d.className = 'bit ' + b[1] + (b[10] ? '' : ' m-off');
     d.style.cssText = '--x:'+b[2]+'%;--y:'+b[3]+'%;--w:'+b[4]+'px;--in:'+(0.2 + i*0.06).toFixed(2)+'s';
     var img = new Image(); img.src = art[b[0]]; img.alt = '';
@@ -670,8 +674,12 @@ footer a{color:var(--muted)}
   function layout(){
     var w = fit.clientWidth, phone = w < 760;
     $('hero').classList.toggle('phone', phone);
-    var full = laptop.offsetHeight, lidH = laptop.querySelector('.lid').offsetHeight;
-    K = phone ? w / 1320 : Math.min(.85, w / 1320, Math.max(.5, (innerHeight - 130) / lidH));
+    var full = laptop.offsetHeight;
+    // equal gaps above and below the whole laptop, so the fold is visible on load
+    var gap = Math.min(110, Math.max(72, innerHeight * .09));
+    $('hero').style.paddingTop = phone ? '' : gap + 'px';
+    // 1370, not 1320: the base's front edge projects to ~1361px, wider than the laptop's box
+    K = phone ? w / 1370 : Math.min(.85, w / 1370, Math.max(.45, (innerHeight - 2 * gap) / full));
     laptop.style.transform = 'translateX(-50%) scale(' + K + ')';
     fit.style.height = (full * K) + 'px';
     clampNote();

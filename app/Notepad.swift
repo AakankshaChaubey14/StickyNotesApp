@@ -5,9 +5,12 @@ import AppKit
 import SwiftUI
 
 struct NotepadDoc: Codable, Equatable {
-    struct Run: Codable, Equatable { var location: Int; var length: Int; var bold: Bool; var italic: Bool }
+    struct Run: Codable, Equatable {
+        var location: Int; var length: Int; var bold: Bool; var italic: Bool
+        var underline: Bool? = nil       // optional, so older files (and older versions) still read
+    }
     var text = ""
-    var runs: [Run] = []                 // UTF-16 ranges, only where something is bold or italic
+    var runs: [Run] = []                 // UTF-16 ranges, only where something is bold, italic or underlined
 
     /// Without surrounding whitespace and newlines, runs shifted to match.
     func trimmed() -> NotepadDoc {
@@ -18,7 +21,7 @@ struct NotepadDoc: Codable, Equatable {
         while end > start, let u = UnicodeScalar(ns.character(at: end - 1)), set.contains(u) { end -= 1 }
         let kept = runs.compactMap { r -> Run? in
             let lo = max(r.location, start), hi = min(r.location + r.length, end)
-            return hi > lo ? Run(location: lo - start, length: hi - lo, bold: r.bold, italic: r.italic) : nil
+            return hi > lo ? Run(location: lo - start, length: hi - lo, bold: r.bold, italic: r.italic, underline: r.underline) : nil
         }
         return NotepadDoc(text: ns.substring(with: NSRange(location: start, length: end - start)), runs: kept)
     }
@@ -27,9 +30,11 @@ struct NotepadDoc: Codable, Equatable {
 extension NSAttributedString.Key {
     static let noteBold = NSAttributedString.Key("scrapbook.bold")
     static let noteItalic = NSAttributedString.Key("scrapbook.italic")
+    static let noteUnderline = NSAttributedString.Key("scrapbook.underline")
 }
 
-/// The four faces of a look's font. All three fonts have a real bold, so no look needs a fake one.
+/// The four faces of a look's font. Brass already writes in semibold, so its bold gets a light
+/// extra outline to stand out.
 struct NoteFaces: Equatable {
     let regular, bold, italic, boldItalic: NSFont
     let boldOutline: CGFloat                 // extra stroke for bold, as a percentage of the font size; 0 for none
@@ -37,17 +42,17 @@ struct NoteFaces: Equatable {
     static func of(_ style: NoteStyle, size: CGFloat) -> NoteFaces {
         func f(_ name: String) -> NSFont { NSFont(name: name, size: size) ?? .systemFont(ofSize: size * 0.8) }
         switch style {
-        case .brass: return NoteFaces(regular: f("LibreCaslonText-Regular"), bold: f("LibreCaslonText-Bold"),
-                                      italic: f("LibreCaslonText-Italic"), boldItalic: f("LibreCaslonText-BoldItalic"), boldOutline: 0)
-        case .wax: return NoteFaces(regular: f("GentiumBookPlus"), bold: f("GentiumBookPlus-Bold"),
-                                    italic: f("GentiumBookPlus-Italic"), boldItalic: f("GentiumBookPlus-BoldItalic"), boldOutline: 0)
-        case .torn: return NoteFaces(regular: f("ShantellSans-Regular"), bold: f("ShantellSans-Bold"),
-                                     italic: f("ShantellSans-Italic"), boldItalic: f("ShantellSans-BoldItalic"), boldOutline: 0)
+        case .brass: return NoteFaces(regular: f("CormorantGaramond-SemiBold"), bold: f("CormorantGaramond-Bold"),
+                                      italic: f("CormorantGaramond-SemiBoldItalic"), boldItalic: f("CormorantGaramond-BoldItalic"), boldOutline: 2)
+        case .wax: return NoteFaces(regular: f("EBGaramond-Regular"), bold: f("EBGaramond-Bold"),
+                                    italic: f("EBGaramond-Italic"), boldItalic: f("EBGaramond-BoldItalic"), boldOutline: 0)
+        case .torn: return TornFont.faces(size: size)
         }
     }
 
-    func attributes(bold: Bool, italic: Bool, ink: NSColor) -> [NSAttributedString.Key: Any] {
-        var a: [NSAttributedString.Key: Any] = [.foregroundColor: ink, .noteBold: bold, .noteItalic: italic,
+    func attributes(bold: Bool, italic: Bool, underline: Bool = false, ink: NSColor) -> [NSAttributedString.Key: Any] {
+        var a: [NSAttributedString.Key: Any] = [.foregroundColor: ink, .noteBold: bold, .noteItalic: italic, .noteUnderline: underline,
+                                                .underlineStyle: underline ? NSUnderlineStyle.single.rawValue : 0,
                                                 .font: bold ? (italic ? boldItalic : self.bold) : (italic ? self.italic : regular)]
         if bold && boldOutline > 0 { a[.strokeWidth] = -boldOutline; a[.strokeColor] = ink }   // negative width: fill and outline
         return a
@@ -87,20 +92,22 @@ class FormattingTextView: NSTextView {
         return menu
     }
 
-    func flags(_ a: [NSAttributedString.Key: Any]) -> (Bool, Bool) { (a[.noteBold] as? Bool ?? false, a[.noteItalic] as? Bool ?? false) }
+    func flags(_ a: [NSAttributedString.Key: Any]) -> (Bool, Bool, Bool) {
+        (a[.noteBold] as? Bool ?? false, a[.noteItalic] as? Bool ?? false, a[.noteUnderline] as? Bool ?? false)
+    }
 
     /// Dresses every run in the current look's fonts, keeping its bold / italic flags.
     func restyle() {
         guard let faces, let ts = textStorage else { return }
         ts.beginEditing()
         ts.enumerateAttributes(in: NSRange(location: 0, length: ts.length)) { attrs, range, _ in
-            let (b, i) = flags(attrs)
+            let (b, i, u) = flags(attrs)
             ts.removeAttribute(.strokeWidth, range: range)
-            ts.addAttributes(faces.attributes(bold: b, italic: i, ink: ink), range: range)
+            ts.addAttributes(faces.attributes(bold: b, italic: i, underline: u, ink: ink), range: range)
         }
         ts.endEditing()
-        let (b, i) = flags(typingAttributes)
-        typingAttributes = faces.attributes(bold: b, italic: i, ink: ink)
+        let (b, i, u) = flags(typingAttributes)
+        typingAttributes = faces.attributes(bold: b, italic: i, underline: u, ink: ink)
     }
 
     /// Is the selection (or, with nothing selected, what you're about to type) bold / italic?
@@ -118,8 +125,8 @@ class FormattingTextView: NSTextView {
         let r = selectedRange(), on = !isOn(key)
         if r.length == 0 {
             var t = typingAttributes; t[key] = on
-            let (b, i) = flags(t)
-            typingAttributes = faces.attributes(bold: b, italic: i, ink: ink)
+            let (b, i, u) = flags(t)
+            typingAttributes = faces.attributes(bold: b, italic: i, underline: u, ink: ink)
             return
         }
         guard let ts = textStorage, shouldChangeText(in: r, replacementString: nil) else { return }   // undoable
@@ -131,8 +138,8 @@ class FormattingTextView: NSTextView {
     var doc: NotepadDoc {
         var d = NotepadDoc(text: string)
         textStorage?.enumerateAttributes(in: NSRange(location: 0, length: textStorage?.length ?? 0)) { attrs, range, _ in
-            let (b, i) = flags(attrs)
-            if b || i { d.runs.append(.init(location: range.location, length: range.length, bold: b, italic: i)) }
+            let (b, i, u) = flags(attrs)
+            if b || i || u { d.runs.append(.init(location: range.location, length: range.length, bold: b, italic: i, underline: u ? true : nil)) }
         }
         return d
     }
@@ -143,7 +150,7 @@ class FormattingTextView: NSTextView {
         let length = (d.text as NSString).length
         for run in d.runs where run.location >= 0 && run.length > 0 && run.location + run.length <= length {
             let range = NSRange(location: run.location, length: run.length)
-            textStorage?.addAttributes([.noteBold: run.bold, .noteItalic: run.italic], range: range)
+            textStorage?.addAttributes([.noteBold: run.bold, .noteItalic: run.italic, .noteUnderline: run.underline ?? false], range: range)
         }
         restyle()
         (self as? NotepadTextView)?.indentBullets()
@@ -152,12 +159,13 @@ class FormattingTextView: NSTextView {
 
     private var length: Int { (string as NSString).length }
 
-    /// ⌘B / ⌘I. Called from each subclass's own key handling.
+    /// ⌘B / ⌘I / ⌘U. Called from each subclass's own key handling.
     func formatKey(_ event: NSEvent) -> Bool {
         guard event.modifierFlags.intersection(.deviceIndependentFlagsMask) == .command else { return false }
         switch event.charactersIgnoringModifiers?.lowercased() {
         case "b": toggle(.noteBold)
         case "i": toggle(.noteItalic)
+        case "u": toggle(.noteUnderline)          // keyboard only, like italic: no button
         default: return false
         }
         formatController?.refresh()

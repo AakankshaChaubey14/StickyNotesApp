@@ -13,6 +13,18 @@ enum NoteStyle: String, CaseIterable, Identifiable {
     var name: String { switch self { case .brass: "Brass clip"; case .wax: "Wax seal"; case .torn: "Torn paper" } }
 }
 
+/// Torn paper writes in Shantell Sans, set as on the website: regular, 16pt, with a 1.42 line height.
+/// The bundled font files carry that line height, so boxes and strike-throughs line up by themselves.
+enum TornFont {
+    static let size: CGFloat = 16
+
+    static func faces(size: CGFloat) -> NoteFaces {
+        func f(_ name: String) -> NSFont { NSFont(name: name, size: size) ?? .systemFont(ofSize: size * 0.8) }
+        return NoteFaces(regular: f("ShantellSans-Regular"), bold: f("ShantellSans-Bold"),
+                         italic: f("ShantellSans-Italic"), boldItalic: f("ShantellSans-BoldItalic"), boldOutline: 0)
+    }
+}
+
 struct Theme {
     let ink, done, strike: NSColor
     let tick: Color
@@ -29,15 +41,16 @@ struct Theme {
         switch s {
         case .brass:
             Theme(ink: NSColor(hex: 0x2a251e), done: NSColor(hex: 0x9b9183), strike: NSColor(hex: 0x3a2f22), tick: Color(hex: 0x2a251e),
-                  font: font("LibreCaslonText-Regular", 17.5), italic: font("LibreCaslonText-Italic", 14.5), roundBox: false,
+                  font: font("CormorantGaramond-SemiBold", 22), italic: font("CormorantGaramond-MediumItalic", 18), roundBox: false,
                   pad: EdgeInsets(top: 46, leading: 36, bottom: 22, trailing: 30), width: 300, overhang: 30)
         case .wax:
             Theme(ink: NSColor(hex: 0x323a2c), done: NSColor(hex: 0x9aa290), strike: NSColor(hex: 0x5b6a4b), tick: Color(hex: 0x5b6a4b),
-                  font: font("GentiumBookPlus", 18.5), italic: font("GentiumBookPlus-Italic", 15), roundBox: true,
+                  font: font("EBGaramond-Regular", 21), italic: font("EBGaramond-Italic", 17), roundBox: true,
                   pad: EdgeInsets(top: 56, leading: 38, bottom: 28, trailing: 30), width: 300, overhang: 40)
         case .torn:
             Theme(ink: NSColor(hex: 0x2d2d2b), done: NSColor(hex: 0x9a968e), strike: NSColor(hex: 0x55534f), tick: Color(hex: 0x3c3b38),
-                  font: font("ShantellSans-Regular", 16), italic: font("ShantellSans-Italic", 14.5), roundBox: false,
+                  font: TornFont.faces(size: TornFont.size).regular,
+                  italic: TornFont.faces(size: (TornFont.size * 0.9).rounded()).italic, roundBox: false,
                   pad: EdgeInsets(top: 44, leading: 40, bottom: 42, trailing: 52), width: 332, overhang: 20)
         }
     }
@@ -231,17 +244,17 @@ struct NoteView: View {
         return max(80, store.maxSheetHeight - chrome)
     }
 
-    /// The list's full height, added up from its rows. Nil while some row hasn't been laid out,
+    /// The list's full height, added up from its rows. Nil while rows at the end haven't been laid out,
     /// which (the list being lazy) means it runs past the room anyway. Measuring the lazy list
     /// itself would make it lay out every row, which is what made long lists lag.
     private var listHeight: CGFloat? {
-        var total: CGFloat = 0, known = 0
-        for t in shownTasks { if let f = rowFrames[t.id] { total += f.height; known += 1 } }
-        let missing = shownTasks.count - known
-        if missing == 0 { return total }
+        let heights = shownTasks.map { rowFrames[$0.id]?.height }
+        let known = heights.compactMap { $0 }, missing = heights.count - known.count
+        if missing == 0 { return known.reduce(0, +) }
         // A task just added hasn't been measured yet. Guess it from the others rather than give up:
         // giving up let the note stretch to full height for a moment and spring back, a visible bounce.
-        if known > 0 && missing <= 3 { return total + CGFloat(missing) * total / CGFloat(known) }
+        // If the last row is measured, the gap is new tasks at the top, however many were pasted.
+        if !known.isEmpty && (missing <= 3 || heights.last! != nil) { return known.reduce(0, +) * CGFloat(heights.count) / CGFloat(known.count) }
         return nil
     }
 
@@ -270,7 +283,8 @@ struct NoteView: View {
                             .shadow(color: .black.opacity(drag?.id == item.id ? 0.18 : 0), radius: 6, y: 3)
                             .zIndex(drag?.id == item.id ? 1 : 0)
                             .id(item.id)
-                            .transition(i < 2 ? .identity : .asymmetric(
+                            .transition(i < 2 ? .asymmetric(insertion: reduceMotion ? .opacity : .opacity.combined(with: .offset(y: 8)),
+                                                         removal: .opacity.animation(.easeOut(duration: 0.12))) : .asymmetric(
                                 insertion: .opacity.combined(with: .offset(y: -6)).animation(Motion.ui.delay(0.06 + Double(i - 2) * 0.04)),
                                 removal: .opacity.animation(.easeOut(duration: 0.12))))
                     }
@@ -314,7 +328,7 @@ struct NoteView: View {
 
     private var notepad: some View {
         // Grows into the room left in the note (as the task list does), then scrolls
-        NotepadText(doc: $store.notepad, faces: NoteFaces.of(store.style, size: theme.font.pointSize),
+        NotepadText(doc: $store.notepad, faces: NoteFaces.of(store.style, size: store.style == .torn ? TornFont.size : (theme.font.pointSize * 0.9).rounded()),
                     ink: theme.ink, placeholderInk: theme.done, controller: formatControl,
                     maxHeight: max(120, store.maxSheetHeight - max(0, sheetHeight - notepadHeight)),
                     onFocusChange: { editing = $0 }, onScroll: { notesScroll = $0 })
@@ -334,7 +348,7 @@ struct NoteView: View {
     // MARK: Note tabs: up to five notes, as tabs standing up in the left margin
 
     private var pageTabs: some View {
-        VStack(spacing: 5) {
+        VStack(spacing: 6.5) {
             ForEach(Array(store.pages.enumerated()), id: \.element.id) { i, page in
                 PageTab(title: page.title, selected: i == store.currentPage, theme: theme)
                     .onTapGesture { openPage(i) }
@@ -424,8 +438,8 @@ struct NoteView: View {
                 .allowsHitTesting(formatControl.hasTarget)
         }
         .padding(3)
-        .background(Capsule().fill(Ink.paper).shadow(color: Color(hex: 0x46340f).opacity(0.2), radius: 4, y: 2))
-        .overlay(Capsule().strokeBorder(theme.inkColor.opacity(0.12), lineWidth: 1))
+        .background(Capsule().fill(Ink.paper.opacity(0.2)))           // see-through: the paper shows under it
+        .overlay(Capsule(style: .circular).strokeBorder(theme.inkColor.opacity(0.1), lineWidth: 1))   // .continuous drew stray ticks at the ends
     }
 
     private func tabButton(_ tab: NoteTab, icon: String, title: String) -> some View {
@@ -570,7 +584,7 @@ struct NoteView: View {
                      placeholder: store.tasks.isEmpty ? "Click to add tasks" : "Add a task", placeholderFont: theme.italic.withSize(theme.font.pointSize),
                      focusRequested: store.focusTarget == .add,
                      onReturn: commitDraft,
-                     onPasteLines: { lines in commitDraft(); withAnimation(Motion.drawer) { _ = store.insert(lines, at: store.tasks.count); if store.state == .compact && store.tasks.count > 2 { store.state = .expanded } } },
+                     onPasteLines: { lines in commitDraft(); withAnimation(Motion.drawer) { _ = store.insert(lines, at: 0) } },
                      onFocusChange: { editing = $0 },
                      onFocused: { store.focusTarget = nil })
         }
@@ -637,12 +651,7 @@ struct NoteView: View {
         guard !d.text.isEmpty else { return }
         draft = NotepadDoc()
         let item = TodoItem(text: d.text, runs: d.runs.isEmpty ? nil : d.runs)
-        withAnimation(Motion.ui) {
-            store.insert(item, at: store.tasks.count)
-            // With only two tasks showing, the new one would land out of sight. Open the list to show it;
-            // the remembered "Show less" choice is left alone, so the note still opens that way next time.
-            if store.state == .compact && store.tasks.count > 2 { store.state = .expanded }
-        }
+        withAnimation(Motion.ui) { store.insert(item, at: 0) }   // first in the list; the others move down one
         store.focusTarget = .add
         if store.state == .expanded { DispatchQueue.main.async { scrollTarget = item.id } }
     }
@@ -715,7 +724,7 @@ struct NoteView: View {
                             }
                         }
                         .frame(width: 28)
-                        Text(s.name).font(Font(NSFont(name: "GentiumBookPlus", size: 14) ?? .systemFont(ofSize: 13)))
+                        Text(s.name).font(Font(NSFont(name: "EBGaramond-Regular", size: 15) ?? .systemFont(ofSize: 13)))
                         Spacer(minLength: 8)
                         if s == store.style { Image(systemName: "checkmark").font(.system(size: 10, weight: .semibold)) }
                     }
@@ -796,7 +805,7 @@ struct OutlineButton<Label: View>: View {
         .buttonStyle(PressScale())
         .overlay(alignment: tipEdge == .leading ? .bottomLeading : .bottomTrailing) {
             Text(tip)
-                .font(Font(NSFont(name: "GentiumBookPlus-Italic", size: 12.5) ?? .systemFont(ofSize: 11)))
+                .font(Font(NSFont(name: "EBGaramond-Italic", size: 13) ?? .systemFont(ofSize: 11)))
                 .foregroundStyle(theme.inkColor.opacity(0.7))
                 .padding(.horizontal, 7).padding(.vertical, 3)
                 .background(RoundedRectangle(cornerRadius: 4).fill(Color(hex: 0xfffdf7).opacity(0.85)))

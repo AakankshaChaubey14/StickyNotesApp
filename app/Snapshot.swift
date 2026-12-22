@@ -115,7 +115,7 @@ enum Snapshot {
             delay += 1.2
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + delay + 1) {
-            print("FONTS", ["LibreCaslonText-Regular", "LibreCaslonText-Bold", "GentiumBookPlus", "GentiumBookPlus-Italic", "ShantellSans-Regular", "ShantellSans-Bold"].map { "\($0)=\(NSFont(name: $0, size: 12) != nil)" }.joined(separator: " "))
+            print("FONTS", ["CormorantGaramond-SemiBold", "EBGaramond-Regular", "EBGaramond-Italic", "ShantellSans-Regular", "ShantellSans-Bold", "ShantellSans-Italic", "ShantellSans-BoldItalic"].map { "\($0)=\(NSFont(name: $0, size: 12) != nil)" }.joined(separator: " "))
             NSApp.terminate(nil)
         }
     }
