@@ -27,7 +27,8 @@ Built by Aakanksha Chaubey (@AakankshaChaubey14, repo owner) and Daria Meshcheri
 | `app/build.sh`, `app/make-dmg.sh` | Build the app; package it as a `.dmg` |
 | `.claude/skills/` | The "Install Sticky Note Scrapbook" skill for end users |
 | `.github/` | Issue forms (bug, feature, contact) and README images |
-| `handoff/` | The project web page (not hosted yet) |
+| `website/` | The official website, live at https://stickynotes1.com (hosted on Vercel). Its download button links to `releases/latest`, so a new release needs no site change |
+| `handoff/` | The earlier web page, kept for reference. Not hosted |
 
 When adding a Swift file, add it to `SRC=(…)` in `app/build.sh` too.
 

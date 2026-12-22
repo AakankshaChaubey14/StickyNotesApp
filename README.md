@@ -16,7 +16,8 @@
       <img src="https://img.shields.io/badge/Download_for_Mac-2c2822?style=for-the-badge&logo=apple&logoColor=white" height="44" alt="Download for Mac">
     </picture>
   </a><br>
-  <sub>Free · macOS 15 or later · Apple Silicon and Intel</sub>
+  <sub>Free · macOS 15 or later · Apple Silicon and Intel</sub><br>
+  <sub>Try it in your browser at <a href="https://stickynotes1.com">stickynotes1.com</a></sub>
 </p>
 
 <p align="center">
@@ -130,7 +131,8 @@ Tasks and notes are saved in `~/Library/Application Support/StickyNote/`: `scrap
 | `app/` | SwiftUI + AppKit source, `build.sh`, `make-dmg.sh`, bundled fonts and icon |
 | `app/Notepad.swift` | The Notes page and the bold / italic formatting shared with tasks |
 | `app/Snapshot.swift` | Debug-only build (`-D SNAPSHOT`): renders every state to PNG and runs the paste and fit-on-screen checks |
-| `handoff/` | The project's web page |
+| `website/` | The website, live at [stickynotes1.com](https://stickynotes1.com) |
+| `handoff/` | The earlier web page, kept for reference |
 | `.claude/skills/` | The Claude Code install skill |
 | `.github/` | Feedback forms and the README pictures |
 
