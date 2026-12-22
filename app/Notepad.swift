@@ -29,8 +29,7 @@ extension NSAttributedString.Key {
     static let noteItalic = NSAttributedString.Key("scrapbook.italic")
 }
 
-/// The four faces of a look's font. Courier Prime has no bold, so torn paper fakes it with a heavier
-/// outline; brass already writes in semibold, so its bold gets a lighter extra outline to stand out.
+/// The four faces of a look's font. All three fonts have a real bold, so no look needs a fake one.
 struct NoteFaces: Equatable {
     let regular, bold, italic, boldItalic: NSFont
     let boldOutline: CGFloat                 // extra stroke for bold, as a percentage of the font size; 0 for none
@@ -38,12 +37,12 @@ struct NoteFaces: Equatable {
     static func of(_ style: NoteStyle, size: CGFloat) -> NoteFaces {
         func f(_ name: String) -> NSFont { NSFont(name: name, size: size) ?? .systemFont(ofSize: size * 0.8) }
         switch style {
-        case .brass: return NoteFaces(regular: f("CormorantGaramond-SemiBold"), bold: f("CormorantGaramond-Bold"),
-                                      italic: f("CormorantGaramond-SemiBoldItalic"), boldItalic: f("CormorantGaramond-BoldItalic"), boldOutline: 2)
-        case .wax: return NoteFaces(regular: f("EBGaramond-Regular"), bold: f("EBGaramond-Bold"),
-                                    italic: f("EBGaramond-Italic"), boldItalic: f("EBGaramond-BoldItalic"), boldOutline: 0)
-        case .torn: return NoteFaces(regular: f("CourierPrime-Regular"), bold: f("CourierPrime-Regular"),
-                                     italic: f("CourierPrime-Italic"), boldItalic: f("CourierPrime-Italic"), boldOutline: 3.5)
+        case .brass: return NoteFaces(regular: f("LibreCaslonText-Regular"), bold: f("LibreCaslonText-Bold"),
+                                      italic: f("LibreCaslonText-Italic"), boldItalic: f("LibreCaslonText-BoldItalic"), boldOutline: 0)
+        case .wax: return NoteFaces(regular: f("GentiumBookPlus"), bold: f("GentiumBookPlus-Bold"),
+                                    italic: f("GentiumBookPlus-Italic"), boldItalic: f("GentiumBookPlus-BoldItalic"), boldOutline: 0)
+        case .torn: return NoteFaces(regular: f("ShantellSans-Regular"), bold: f("ShantellSans-Bold"),
+                                     italic: f("ShantellSans-Italic"), boldItalic: f("ShantellSans-BoldItalic"), boldOutline: 0)
         }
     }
 
@@ -330,13 +329,12 @@ struct NotepadText: NSViewRepresentable {
     var minLines: CGFloat = 4
     var maxHeight: CGFloat = 400
     var onFocusChange: (Bool) -> Void = { _ in }
+    var onScroll: (ScrollMetrics) -> Void = { _ in }
 
     func makeNSView(context: Context) -> NSScrollView {
         let scroll = NSScrollView()
         scroll.drawsBackground = false
-        scroll.hasVerticalScroller = true
-        scroll.autohidesScrollers = true
-        scroll.scrollerStyle = .overlay
+        scroll.hasVerticalScroller = false        // the note draws its own thin bar (ThinScrollBar)
         scroll.borderType = .noBorder
         let v = NotepadTextView(frame: .zero)
         v.isRichText = true
@@ -361,6 +359,13 @@ struct NotepadText: NSViewRepresentable {
         v.formatController = controller
         v.load(doc)
         scroll.documentView = v
+        scroll.contentView.postsBoundsChangedNotifications = true
+        v.postsFrameChangedNotifications = true
+        let c = context.coordinator
+        NotificationCenter.default.addObserver(c, selector: #selector(Coordinator.scrolled(_:)), name: NSView.boundsDidChangeNotification, object: scroll.contentView)
+        NotificationCenter.default.addObserver(c, selector: #selector(Coordinator.scrolled(_:)), name: NSView.frameDidChangeNotification, object: scroll.contentView)
+        NotificationCenter.default.addObserver(c, selector: #selector(Coordinator.scrolled(_:)), name: NSView.frameDidChangeNotification, object: v)
+        c.scroll = scroll
         DispatchQueue.main.async { controller.attach(v) }    // the notepad is the B / I target on its page
         return scroll
     }
@@ -392,7 +397,14 @@ struct NotepadText: NSViewRepresentable {
     final class Coordinator: NSObject, NSTextViewDelegate {
         var parent: NotepadText
         var lastMaxHeight: CGFloat = 0
+        weak var scroll: NSScrollView?
         init(_ p: NotepadText) { parent = p }
+        @objc func scrolled(_ n: Notification) {
+            guard let scroll, let doc = scroll.documentView else { return }
+            let m = ScrollMetrics(offset: scroll.contentView.bounds.minY, visible: scroll.contentView.bounds.height, total: doc.frame.height)
+            let send = parent.onScroll
+            DispatchQueue.main.async { send(m) }             // not while SwiftUI is mid-update
+        }
         func textDidChange(_ n: Notification) {
             guard let v = n.object as? NotepadTextView else { return }
             parent.doc = v.doc
@@ -401,5 +413,44 @@ struct NotepadText: NSViewRepresentable {
         func textViewDidChangeSelection(_ n: Notification) {
             MainActor.assumeIsolated { parent.controller.refresh() }
         }
+    }
+}
+
+// MARK: - Thin scroll bar
+
+struct ScrollMetrics: Equatable {
+    var offset: CGFloat = 0, visible: CGFloat = 0, total: CGFloat = 0
+    var canScroll: Bool { total > visible + 1 }
+}
+
+/// A faint bar on the right that shows only while the page scrolls (and once when it first gets
+/// long enough to scroll), so there's a hint there's more without a scroller sitting there all the time.
+struct ThinScrollBar: View {
+    var metrics: ScrollMetrics
+    var ink: Color
+    @State private var shown = false
+    @State private var gen = 0
+
+    var body: some View {
+        let m = metrics
+        let h = m.canScroll ? max(22, m.visible * m.visible / m.total) : 0
+        let y = m.canScroll ? (m.visible - h) * min(1, max(0, m.offset / (m.total - m.visible))) : 0
+        Capsule().fill(ink.opacity(0.26))
+            .frame(width: 3, height: h)
+            .offset(y: y)
+            .frame(width: 3, alignment: .top)
+            .frame(maxHeight: .infinity, alignment: .top)
+            .opacity(shown && m.canScroll ? 1 : 0)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+            .onChange(of: m.offset) { flash() }
+            .onChange(of: m.canScroll) { _, can in if can { flash() } }
+    }
+
+    private func flash() {
+        withAnimation(.easeOut(duration: 0.15)) { shown = true }
+        gen += 1
+        let g = gen
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { if gen == g { withAnimation(.easeOut(duration: 0.45)) { shown = false } } }
     }
 }

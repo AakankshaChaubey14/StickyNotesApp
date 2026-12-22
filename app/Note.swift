@@ -29,15 +29,15 @@ struct Theme {
         switch s {
         case .brass:
             Theme(ink: NSColor(hex: 0x2a251e), done: NSColor(hex: 0x9b9183), strike: NSColor(hex: 0x3a2f22), tick: Color(hex: 0x2a251e),
-                  font: font("CormorantGaramond-SemiBold", 22), italic: font("CormorantGaramond-MediumItalic", 18), roundBox: false,
+                  font: font("LibreCaslonText-Regular", 17.5), italic: font("LibreCaslonText-Italic", 14.5), roundBox: false,
                   pad: EdgeInsets(top: 46, leading: 36, bottom: 22, trailing: 30), width: 300, overhang: 30)
         case .wax:
             Theme(ink: NSColor(hex: 0x323a2c), done: NSColor(hex: 0x9aa290), strike: NSColor(hex: 0x5b6a4b), tick: Color(hex: 0x5b6a4b),
-                  font: font("EBGaramond-Regular", 21), italic: font("EBGaramond-Italic", 17), roundBox: true,
+                  font: font("GentiumBookPlus", 18.5), italic: font("GentiumBookPlus-Italic", 15), roundBox: true,
                   pad: EdgeInsets(top: 56, leading: 38, bottom: 28, trailing: 30), width: 300, overhang: 40)
         case .torn:
             Theme(ink: NSColor(hex: 0x2d2d2b), done: NSColor(hex: 0x9a968e), strike: NSColor(hex: 0x55534f), tick: Color(hex: 0x3c3b38),
-                  font: font("CourierPrime-Regular", 15.5), italic: font("CourierPrime-Italic", 14), roundBox: false,
+                  font: font("ShantellSans-Regular", 16), italic: font("ShantellSans-Italic", 14.5), roundBox: false,
                   pad: EdgeInsets(top: 44, leading: 40, bottom: 42, trailing: 52), width: 332, overhang: 20)
         }
     }
@@ -74,6 +74,12 @@ struct NoteView: View {
     @State private var notepadHeight: CGFloat = 0
     @State private var moreAbove = false                     // scrolled down: fade the top edge
     @State private var moreBelow = false                     // more tasks below: fade the bottom edge
+    @State private var pageTabsHeight: CGFloat = 0
+    @State private var listScroll = ScrollMetrics()
+    @State private var notesScroll = ScrollMetrics()
+    @State private var renaming: Int? = nil                  // the note whose name is being typed
+    @State private var renameText = ""
+    @FocusState private var renameFocus: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var theme: Theme { Theme.of(store.style) }
@@ -124,11 +130,12 @@ struct NoteView: View {
         .contentShape(Rectangle())
         .onHover { h in withAnimation(Motion.ui) { fastenerHover = h } }
         .pointerStyle(.link)
-        .onTapGesture { withAnimation(reduceMotion ? .easeOut(duration: 0.15) : Motion.drawer) { store.state = .compact } }
+        .onTapGesture { withAnimation(reduceMotion ? .easeOut(duration: 0.15) : Motion.drawer) { store.state = store.openState } }
+        .simultaneousGesture(MoveNote(store: store).gesture)    // drag the folded clip anywhere; a click opens it
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { store.tokenRect = $0 }
         .help("Show note")
         .contextMenu {
-            Button("Show Note") { withAnimation(reduceMotion ? .easeOut(duration: 0.15) : Motion.drawer) { store.state = .compact } }
+            Button("Show Note") { withAnimation(reduceMotion ? .easeOut(duration: 0.15) : Motion.drawer) { store.state = store.openState } }
             Divider()
             Button("Quit Sticky Note") { NSApp.terminate(nil) }
         }
@@ -181,7 +188,7 @@ struct NoteView: View {
         .onHover { h in withAnimation(Motion.ui) { fastenerHover = h } }
         .pointerStyle(.link)
         .onTapGesture { hide() }
-        .simultaneousGesture(WindowDragGesture(), including: drag == nil ? .all : .subviews)   // drag the note by its clip; a plain click still folds it
+        .simultaneousGesture(MoveNote(store: store).gesture, including: drag == nil ? .all : .subviews)   // drag the note by its clip; a plain click still folds it
         .help("Hide note")
         .accessibilityAddTraits(.isButton)
         .accessibilityLabel("Hide note")
@@ -213,7 +220,7 @@ struct NoteView: View {
         .coordinateSpace(name: "card")
         .padding(theme.pad)
         .frame(width: theme.width, alignment: .leading)
-        .background(paper.gesture(WindowDragGesture(), isEnabled: drag == nil))   // the note stays put while a task is dragged
+        .background(paper.gesture(MoveNote(store: store).gesture, isEnabled: drag == nil))   // the note stays put while a task is dragged
         .overlay { decorations }
     }
 
@@ -228,9 +235,14 @@ struct NoteView: View {
     /// which (the list being lazy) means it runs past the room anyway. Measuring the lazy list
     /// itself would make it lay out every row, which is what made long lists lag.
     private var listHeight: CGFloat? {
-        var total: CGFloat = 0
-        for t in shownTasks { guard let f = rowFrames[t.id] else { return nil }; total += f.height }
-        return total
+        var total: CGFloat = 0, known = 0
+        for t in shownTasks { if let f = rowFrames[t.id] { total += f.height; known += 1 } }
+        let missing = shownTasks.count - known
+        if missing == 0 { return total }
+        // A task just added hasn't been measured yet. Guess it from the others rather than give up:
+        // giving up let the note stretch to full height for a moment and spring back, a visible bounce.
+        if known > 0 && missing <= 3 { return total + CGFloat(missing) * total / CGFloat(known) }
+        return nil
     }
 
     private var listViewport: CGFloat { listHeight.map { min($0, listRoom) } ?? listRoom }
@@ -271,6 +283,7 @@ struct NoteView: View {
             .scrollDisabled(listHeight.map { $0 <= listRoom + 0.5 } ?? false)
             .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y > 1 } action: { _, v in moreAbove = v }
             .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.containerSize.height < $0.contentSize.height - 1 } action: { _, v in moreBelow = v }
+            .onScrollGeometryChange(for: ScrollMetrics.self) { ScrollMetrics(offset: $0.contentOffset.y, visible: $0.containerSize.height, total: $0.contentSize.height) } action: { _, m in listScroll = m }
             .mask {                                  // soft edges where tasks continue, instead of a hard cut
                 VStack(spacing: 0) {
                     LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: moreAbove ? 18 : 0)
@@ -282,6 +295,7 @@ struct NoteView: View {
             // The scroller (even hidden) still takes the mouse along the right edge. Widen the list into
             // the paper's margin so that edge is past the ×; otherwise the × vanished as you reached it.
             .padding(.trailing, -16)
+            .overlay(alignment: .trailing) { ThinScrollBar(metrics: listScroll, ink: theme.inkColor).offset(x: 10) }   // out in the margin, clear of the ×
             .frame(height: shownTasks.isEmpty ? 0 : listViewport)
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { listViewportHeight = $0 }
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { store.listRect = $0.insetBy(dx: -14, dy: 0).offsetBy(dx: -14, dy: 0) }
@@ -300,12 +314,100 @@ struct NoteView: View {
 
     private var notepad: some View {
         // Grows into the room left in the note (as the task list does), then scrolls
-        NotepadText(doc: $store.notepad, faces: NoteFaces.of(store.style, size: (theme.font.pointSize * 0.9).rounded()),
+        NotepadText(doc: $store.notepad, faces: NoteFaces.of(store.style, size: theme.font.pointSize),
                     ink: theme.ink, placeholderInk: theme.done, controller: formatControl,
                     maxHeight: max(120, store.maxSheetHeight - max(0, sheetHeight - notepadHeight)),
-                    onFocusChange: { editing = $0 })
+                    onFocusChange: { editing = $0 }, onScroll: { notesScroll = $0 })
+            .overlay(alignment: .trailing) { ThinScrollBar(metrics: notesScroll, ink: theme.inkColor).offset(x: min(12, theme.pad.trailing / 2)) }
+            .id(store.pages[min(store.currentPage, store.pages.count - 1)].id)   // each note gets its own text view and undo
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { notepadHeight = $0 }
             .padding(.vertical, 3)
+            .frame(minHeight: pageTabsHeight, alignment: .top)    // tall enough for the note tabs beside it
+            .overlay(alignment: .topLeading) {
+                pageTabs
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { pageTabsHeight = $0 }
+                    .offset(x: -theme.pad.leading + (theme.pad.leading - PageTab.thickness) / 2)
+            }
+            .overlay(alignment: .topLeading) { if renaming != nil { renameField } }
+    }
+
+    // MARK: Note tabs: up to five notes, as tabs standing up in the left margin
+
+    private var pageTabs: some View {
+        VStack(spacing: 5) {
+            ForEach(Array(store.pages.enumerated()), id: \.element.id) { i, page in
+                PageTab(title: page.title, selected: i == store.currentPage, theme: theme)
+                    .onTapGesture { openPage(i) }
+                    .simultaneousGesture(TapGesture(count: 2).onEnded { startRename(i) })
+                    .help(page.title)
+                    .contextMenu {
+                        Button("Rename…") { startRename(i) }
+                        Button("Delete Note") { deletePage(i) }.disabled(store.pages.count < 2)
+                    }
+                    .accessibilityLabel(page.title)
+                    .accessibilityAddTraits(i == store.currentPage ? [.isButton, .isSelected] : .isButton)
+                    .transition(.opacity.combined(with: .offset(y: -4)))
+            }
+            if store.pages.count < Store.maxPages {
+                Button {
+                    NSApp.keyWindow?.makeFirstResponder(nil)
+                    withAnimation(Motion.ui) { store.addPage() }
+                } label: {
+                    Image(systemName: "plus").font(.system(size: 9, weight: .bold))
+                        .frame(width: PageTab.thickness, height: PageTab.thickness)
+                        .background(Circle().fill(theme.inkColor.opacity(0.07)))
+                        .foregroundStyle(theme.inkColor.opacity(0.55))
+                        .contentShape(Circle())
+                }
+                .buttonStyle(PressScale())
+                .help("New note")
+                .accessibilityLabel("New note")
+            }
+        }
+    }
+
+    private func openPage(_ i: Int) {
+        guard i != store.currentPage else { return }
+        renaming = nil
+        NSApp.keyWindow?.makeFirstResponder(nil)
+        withAnimation(Motion.ui) { store.selectPage(i) }
+        DispatchQueue.main.async { formatControl.refresh() }
+    }
+
+    private func startRename(_ i: Int) {
+        guard store.pages.indices.contains(i) else { return }
+        openPage(i)
+        renameText = store.pages[i].title
+        renaming = i
+        DispatchQueue.main.async { renameFocus = true }
+    }
+
+    private func finishRename(save: Bool) {
+        guard let i = renaming else { return }
+        renaming = nil
+        if save { store.renamePage(i, to: renameText) }
+    }
+
+    private func deletePage(_ i: Int) {
+        renaming = nil
+        NSApp.keyWindow?.makeFirstResponder(nil)
+        withAnimation(Motion.ui) { store.deletePage(i) }
+    }
+
+    /// Typing a note's name: a small field over the top of the page. Return saves, Esc cancels.
+    private var renameField: some View {
+        TextField("Name this note", text: $renameText)
+            .textFieldStyle(.plain)
+            .font(.system(size: 12, weight: .medium))
+            .foregroundStyle(Color(hex: 0x2a251e))
+            .focused($renameFocus)
+            .onSubmit { finishRename(save: true) }
+            .onExitCommand { finishRename(save: false) }
+            .onChange(of: renameFocus) { _, on in if !on { finishRename(save: true) } }
+            .padding(.horizontal, 10).padding(.vertical, 5)
+            .frame(width: 160)
+            .background(Capsule().fill(Ink.paper).shadow(color: Color(hex: 0x46340f).opacity(0.22), radius: 5, y: 2))
+            .overlay(Capsule().strokeBorder(theme.inkColor.opacity(0.15), lineWidth: 1))
     }
 
     // MARK: Tab bar: to-do or notes, plus bold / italic while writing notes
@@ -386,6 +488,7 @@ struct NoteView: View {
         Button {
             let opening = store.state != .expanded
             if !opening { NSApp.keyWindow?.makeFirstResponder(nil) }
+            store.showAll = opening              // remembered: the note opens this way from now on
             withAnimation(opening ? Motion.drawer : Motion.ui) { store.state = opening ? .expanded : .compact }
         } label: {
             HStack(spacing: 6) {
@@ -467,7 +570,7 @@ struct NoteView: View {
                      placeholder: store.tasks.isEmpty ? "Click to add tasks" : "Add a task", placeholderFont: theme.italic.withSize(theme.font.pointSize),
                      focusRequested: store.focusTarget == .add,
                      onReturn: commitDraft,
-                     onPasteLines: { lines in commitDraft(); withAnimation(Motion.drawer) { _ = store.insert(lines, at: store.tasks.count) } },
+                     onPasteLines: { lines in commitDraft(); withAnimation(Motion.drawer) { _ = store.insert(lines, at: store.tasks.count); if store.state == .compact && store.tasks.count > 2 { store.state = .expanded } } },
                      onFocusChange: { editing = $0 },
                      onFocused: { store.focusTarget = nil })
         }
@@ -534,7 +637,12 @@ struct NoteView: View {
         guard !d.text.isEmpty else { return }
         draft = NotepadDoc()
         let item = TodoItem(text: d.text, runs: d.runs.isEmpty ? nil : d.runs)
-        withAnimation(Motion.ui) { store.insert(item, at: store.tasks.count) }
+        withAnimation(Motion.ui) {
+            store.insert(item, at: store.tasks.count)
+            // With only two tasks showing, the new one would land out of sight. Open the list to show it;
+            // the remembered "Show less" choice is left alone, so the note still opens that way next time.
+            if store.state == .compact && store.tasks.count > 2 { store.state = .expanded }
+        }
         store.focusTarget = .add
         if store.state == .expanded { DispatchQueue.main.async { scrollTarget = item.id } }
     }
@@ -607,7 +715,7 @@ struct NoteView: View {
                             }
                         }
                         .frame(width: 28)
-                        Text(s.name).font(Font(NSFont(name: "EBGaramond-Regular", size: 15) ?? .systemFont(ofSize: 13)))
+                        Text(s.name).font(Font(NSFont(name: "GentiumBookPlus", size: 14) ?? .systemFont(ofSize: 13)))
                         Spacer(minLength: 8)
                         if s == store.style { Image(systemName: "checkmark").font(.system(size: 10, weight: .semibold)) }
                     }
@@ -627,11 +735,11 @@ struct NoteView: View {
         .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .topLeading)))
     }
 
-    private var canUndo: Bool { store.undoable != nil || store.undoableNotes != nil }
+    private var canUndo: Bool { store.undoable != nil || store.undoableNotes != nil || store.undoablePage != nil }
 
     private var undoBar: some View {
         HStack(spacing: 12) {
-            Text(store.undoableNotes != nil ? "Notes cleared" : "Page cleared").foregroundStyle(Color(hex: 0xf6f1e6))
+            Text(store.undoablePage != nil ? "Note deleted" : store.undoableNotes != nil ? "Notes cleared" : "Page cleared").foregroundStyle(Color(hex: 0xf6f1e6))
             Button("Undo") { withAnimation(Motion.ui) { store.undo() } }
                 .buttonStyle(PressScale())
                 .padding(.horizontal, 10).padding(.vertical, 4)
@@ -688,7 +796,7 @@ struct OutlineButton<Label: View>: View {
         .buttonStyle(PressScale())
         .overlay(alignment: tipEdge == .leading ? .bottomLeading : .bottomTrailing) {
             Text(tip)
-                .font(Font(NSFont(name: "EBGaramond-Italic", size: 13) ?? .systemFont(ofSize: 11)))
+                .font(Font(NSFont(name: "GentiumBookPlus-Italic", size: 12.5) ?? .systemFont(ofSize: 11)))
                 .foregroundStyle(theme.inkColor.opacity(0.7))
                 .padding(.horizontal, 7).padding(.vertical, 3)
                 .background(RoundedRectangle(cornerRadius: 4).fill(Color(hex: 0xfffdf7).opacity(0.85)))
@@ -776,6 +884,65 @@ struct TearOff: ViewModifier {
     var on: Bool
     func body(content: Content) -> some View {
         content.rotationEffect(.degrees(on ? -5 : 0)).offset(x: on ? -18 : 0, y: on ? -40 : 0).opacity(on ? 0 : 1)
+    }
+}
+
+/// Moves the whole note with the mouse. Done here rather than by macOS (WindowDragGesture), which
+/// stops a window's top edge at the menu bar; most of this window above the note is see-through,
+/// so that kept the note far below the top of the screen. The app delegate decides the limits.
+@MainActor struct MoveNote {
+    let store: Store
+    var gesture: some Gesture {
+        DragGesture(minimumDistance: 3, coordinateSpace: .global)
+            .onChanged { _ in MainActor.assumeIsolated { store.moveNote?(NSEvent.mouseLocation, false) } }
+            .onEnded { _ in MainActor.assumeIsolated { store.moveNote?(NSEvent.mouseLocation, true) } }
+    }
+}
+
+/// One note's tab: its name turned on its side, standing up in the paper's left margin.
+struct PageTab: View {
+    static let thickness: CGFloat = 19
+    static let maxLength: CGFloat = 84          // longer names are cut short; hover shows the whole name
+    var title: String
+    var selected: Bool
+    var theme: Theme
+    @State private var hover = false
+
+    var body: some View {
+        Sideways(length: PageTab.maxLength) {
+            Text(title)
+                .font(.system(size: 10.5, weight: selected ? .semibold : .medium))
+                .lineLimit(1).truncationMode(.tail)
+                .padding(.horizontal, 8)
+                .frame(height: PageTab.thickness)
+                .background(RoundedRectangle(cornerRadius: 6, style: .continuous)
+                    .fill(selected ? Ink.paper : theme.inkColor.opacity(hover ? 0.11 : 0.07))
+                    .shadow(color: Color(hex: 0x46340f).opacity(selected ? 0.2 : 0), radius: 3, y: 1))
+                .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(theme.inkColor.opacity(selected ? 0.12 : 0), lineWidth: 1))
+                .foregroundStyle(theme.inkColor.opacity(selected ? 1 : 0.6))
+                .contentShape(Rectangle())
+                .rotationEffect(.degrees(-90))
+        }
+        .onHover { h in withAnimation(Motion.ui) { hover = h } }
+        .pointerStyle(.link)
+    }
+}
+
+/// Takes up its content's size turned on its side (the content turns itself), so sideways tabs stack.
+struct Sideways: Layout {
+    var length: CGFloat
+    private func natural(_ v: LayoutSubview) -> CGSize {
+        let s = v.sizeThatFits(ProposedViewSize(width: length, height: nil))
+        return CGSize(width: min(s.width, length), height: s.height)
+    }
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let v = subviews.first else { return .zero }
+        let s = natural(v)
+        return CGSize(width: s.height, height: s.width)
+    }
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard let v = subviews.first else { return }
+        v.place(at: CGPoint(x: bounds.midX, y: bounds.midY), anchor: .center, proposal: ProposedViewSize(natural(v)))
     }
 }
 
