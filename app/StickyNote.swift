@@ -30,9 +30,24 @@ final class Store: ObservableObject {
     @Published var tab: NoteTab = NoteTab(rawValue: UserDefaults.standard.string(forKey: "tab") ?? "") ?? .todo {
         didSet { UserDefaults.standard.set(tab.rawValue, forKey: "tab") }
     }
-    @Published var notepad = NotepadDoc() {
-        didSet { if undoableNotes != nil && !notepad.text.isEmpty { undoableNotes = nil }; saveNotepad() }   // typing again keeps the clear
+    /// Up to five named notes. The first one's text lives in scrapbook-notepad.json as before, so v2.7
+    /// still finds it; the names and the other notes are in scrapbook-notebook.json.
+    @Published var pages: [NotePage] = [NotePage(title: "Note 1")] { didSet { saveNotepad() } }
+    @Published var currentPage = 0 { didSet { saveNotepad() } }
+    static let maxPages = 5
+    /// The open note's text: what the Notes page shows and edits.
+    var notepad: NotepadDoc {
+        get { pages[min(currentPage, pages.count - 1)].doc }
+        set {
+            if undoableNotes != nil && !newValue.text.isEmpty { undoableNotes = nil }   // typing again keeps the clear
+            pages[min(currentPage, pages.count - 1)].doc = newValue
+        }
     }
+    /// Show every task when the note opens, or just the first two. Remembers the last "more" / "Show less".
+    @Published var showAll: Bool = UserDefaults.standard.object(forKey: "showAll") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(showAll, forKey: "showAll") }
+    }
+    var openState: NoteState { showAll ? .expanded : .compact }
     @Published var focusTarget: FocusTarget? = nil
     // The note's visible area in window coordinates, so clicks beside it reach the desktop.
     var tokenRect: CGRect = .zero
@@ -59,6 +74,8 @@ final class Store: ObservableObject {
         if row != pointerRow { withAnimation(.easeOut(duration: 0.12)) { pointerRow = row } }
     }
     var layoutChanged: (() -> Void)?
+    /// Drag the note to follow the mouse (screen point); true on the last step. Set by the app delegate.
+    var moveNote: ((NSPoint, Bool) -> Void)?
     /// The tallest the open note may be: what fits in its window and on its screen. Longer lists scroll.
     @Published var maxSheetHeight: CGFloat = 808
     /// Where the note takes clicks; everywhere else in its big see-through window, clicks go to whatever is
@@ -72,12 +89,15 @@ final class Store: ObservableObject {
     @Published var page = UUID()            // changes on restart so the old sheet can animate away
     @Published var undoable: [TodoItem]? = nil
     @Published var undoableNotes: NotepadDoc? = nil
+    @Published var undoablePage: (index: Int, page: NotePage)? = nil
 
     /// Nothing saved yet, by this app or the old StickyNote: a brand-new user, who gets the intro.
     private(set) var isFirstRun = false
 
     private let url: URL
     private var notepadURL: URL { url.deletingLastPathComponent().appendingPathComponent("scrapbook-notepad.json") }
+    private var notebookURL: URL { url.deletingLastPathComponent().appendingPathComponent("scrapbook-notebook.json") }
+    private var loading = true
     private var undoTimer: Timer?
 
     init() {
@@ -99,13 +119,55 @@ final class Store: ObservableObject {
         } else {
             tasks = Store.importFromOldApp(dir)   // read-only: the old app's file is never written
         }
+        var first = NotepadDoc()
         if let data = try? Data(contentsOf: notepadURL), let saved = try? JSONDecoder().decode(NotepadDoc.self, from: data) {
-            notepad = saved
+            first = saved
+        }
+        if let data = try? Data(contentsOf: notebookURL), let book = try? JSONDecoder().decode(Notebook.self, from: data) {
+            pages = [NotePage(id: book.firstID, title: book.firstTitle, doc: first)] + book.others.prefix(Store.maxPages - 1)
+            currentPage = min(max(0, book.current), pages.count - 1)
+        } else {
+            pages = [NotePage(title: "Note 1", doc: first)]
         }
         // Open tasks first, ticked ones after: older versions left ticked tasks where they were.
         let sorted = tasks.filter { !$0.done } + tasks.filter(\.done)
         if sorted != tasks { tasks = sorted; save() }   // observers don't run in init, so save by hand
-        if isFirstRun { tasks = Intro.tasks; notepad = Intro.note; save(); saveNotepad() }
+        loading = false
+        if isFirstRun { tasks = Intro.tasks; pages[0].doc = Intro.note; save(); saveNotepad() }
+    }
+
+    // MARK: Notes
+
+    func selectPage(_ i: Int) {
+        guard pages.indices.contains(i), i != currentPage else { return }
+        currentPage = i
+    }
+
+    func addPage() {
+        guard pages.count < Store.maxPages else { return }
+        var n = pages.count + 1
+        while pages.contains(where: { $0.title == "Note \(n)" }) { n += 1 }
+        pages.append(NotePage(title: "Note \(n)"))
+        currentPage = pages.count - 1
+    }
+
+    func renamePage(_ i: Int, to title: String) {
+        let t = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard pages.indices.contains(i), !t.isEmpty else { return }
+        pages[i].title = String(t.prefix(40))
+    }
+
+    /// Removes a note, with the same 5-second Undo as Start fresh. The last note can't be removed.
+    func deletePage(_ i: Int) {
+        guard pages.count > 1, pages.indices.contains(i) else { return }
+        undoable = nil; undoableNotes = nil
+        undoablePage = (i, pages[i])
+        var list = pages
+        list.remove(at: i)
+        let open = currentPage > i ? currentPage - 1 : min(currentPage, list.count - 1)
+        pages = list
+        currentPage = open
+        startUndoTimer()
     }
 
     /// Open tasks come first, ticked ones after; this is where the ticked ones start.
@@ -131,8 +193,12 @@ final class Store: ObservableObject {
     }
 
     private func saveNotepad() {
-        do { try JSONEncoder().encode(notepad).write(to: notepadURL, options: .atomic) }
-        catch { NSLog("Sticky Note: could not save notes to %@: %@", notepadURL.path, error.localizedDescription) }
+        guard !loading, !pages.isEmpty else { return }
+        let book = Notebook(firstID: pages[0].id, firstTitle: pages[0].title, others: Array(pages.dropFirst()), current: currentPage)
+        do {
+            try JSONEncoder().encode(pages[0].doc).write(to: notepadURL, options: .atomic)
+            try JSONEncoder().encode(book).write(to: notebookURL, options: .atomic)
+        } catch { NSLog("Sticky Note: could not save notes to %@: %@", notepadURL.path, error.localizedDescription) }
     }
 
     private func save() {
@@ -183,9 +249,8 @@ final class Store: ObservableObject {
 
     func restart() {
         guard !tasks.isEmpty else { return }
-        undoableNotes = nil                      // only the latest clear can be undone
+        undoableNotes = nil; undoablePage = nil  // only the latest clear can be undone
         undoable = tasks
-        if state == .expanded { state = .compact }
         page = UUID()
         tasks = []
         startUndoTimer()
@@ -194,7 +259,7 @@ final class Store: ObservableObject {
     /// Clears the notes page, with the same 5-second Undo as Start fresh.
     func clearNotes() {
         guard !notepad.text.isEmpty else { return }
-        undoable = nil
+        undoable = nil; undoablePage = nil
         undoableNotes = notepad
         page = UUID()                            // the old page tears away, as with tasks
         notepad = NotepadDoc()
@@ -204,16 +269,39 @@ final class Store: ObservableObject {
     private func startUndoTimer() {
         undoTimer?.invalidate()
         undoTimer = Timer.scheduledTimer(withTimeInterval: 5, repeats: false) { [weak self] _ in
-            Task { @MainActor in withAnimation(.easeOut(duration: 0.18)) { self?.undoable = nil; self?.undoableNotes = nil } }
+            Task { @MainActor in withAnimation(.easeOut(duration: 0.18)) { self?.undoable = nil; self?.undoableNotes = nil; self?.undoablePage = nil } }
         }
     }
 
     func undo() {
+        if let gone = undoablePage {
+            undoablePage = nil
+            guard pages.count < Store.maxPages else { return }
+            pages.insert(gone.page, at: min(gone.index, pages.count))
+            currentPage = min(gone.index, pages.count - 1)
+            return
+        }
         if let saved = undoableNotes { undoableNotes = nil; notepad = saved; return }
         guard let saved = undoable else { return }
         undoable = nil
         tasks = saved
     }
+}
+
+// MARK: - Notes
+
+struct NotePage: Codable, Identifiable, Equatable {
+    var id = UUID()
+    var title: String
+    var doc = NotepadDoc()
+}
+
+/// scrapbook-notebook.json: the names, and every note after the first (whose text stays in scrapbook-notepad.json).
+struct Notebook: Codable {
+    var firstID: UUID
+    var firstTitle: String
+    var others: [NotePage]
+    var current: Int
 }
 
 // MARK: - First run
@@ -373,6 +461,17 @@ extension Color {
 final class StickyPanel: NSPanel {
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { false }
+    /// How much see-through space sits above what's visible (the clip, or the open note's fastener).
+    var emptyAbove: () -> CGFloat = { 0 }
+    /// macOS keeps a window's top edge below the menu bar. This window is mostly see-through above the
+    /// note, so that stopped the note well short of the top. Let the visible part reach the menu bar instead.
+    override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect {
+        guard let s = screen ?? self.screen ?? NSScreen.main else { return frameRect }
+        var f = frameRect
+        let highest = s.visibleFrame.maxY + max(0, emptyAbove())
+        if f.maxY > highest { f.origin.y = highest - f.height }
+        return f
+    }
 }
 
 @MainActor
@@ -395,12 +494,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         panel.hasShadow = false
         panel.level = .floating
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
-        // Off while the note is open: dragging the paper moves it (WindowDragGesture), and the AppKit
-        // version also grabbed drags meant for the reorder dots. The folded clip still drags this way.
-        panel.isMovableByWindowBackground = store.state == .hidden
+        // The note moves itself (MoveNote), so it can reach the top of the screen. The AppKit drag also
+        // grabbed drags meant for the reorder dots.
+        panel.isMovableByWindowBackground = false
         panel.hidesOnDeactivate = false
         host.frame = NSRect(origin: .zero, size: size)
         panel.contentView = host
+        panel.emptyAbove = { [weak self] in
+            guard let self else { return 0 }
+            let s = self.store
+            return s.state == .hidden ? s.tokenRect.minY - 4 : s.sheetRect.minY - 50
+        }
         panel.setFrameOrigin(savedOrigin(size))
         updateMaxSheetHeight()
         NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
@@ -415,19 +519,34 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 UserDefaults.standard.set(Double(o.x), forKey: "panelX"); UserDefaults.standard.set(Double(o.y), forKey: "panelY")
             }
         }
+        var dragStart: (mouse: NSPoint, origin: NSPoint)?
+        store.moveNote = { [weak self] mouse, last in
+            guard let self else { return }
+            if dragStart == nil { dragStart = (mouse, self.panel.frame.origin) }
+            guard let start = dragStart else { return }
+            if last { dragStart = nil }
+            var o = NSPoint(x: start.origin.x + mouse.x - start.mouse.x, y: start.origin.y + mouse.y - start.mouse.y)
+            // the visible part may go right up to the menu bar, no further
+            let screen = NSScreen.screens.first { $0.frame.contains(mouse) } ?? self.panel.screen ?? NSScreen.main
+            if let vis = screen?.visibleFrame {
+                let highest = vis.maxY + max(0, self.panel.emptyAbove())
+                if o.y + self.panel.frame.height > highest { o.y = highest - self.panel.frame.height }
+            }
+            self.panel.setFrameOrigin(o)
+            if last, self.store.state != .hidden { self.fitOnScreen() }
+        }
         store.layoutChanged = { [weak self] in DispatchQueue.main.async { self?.fitOnScreen() } }
         // sheetRect is window-local, so it doesn't change when the hidden token is dragged:
         // check the fit on every open, not just when the note's layout changes.
         stateWatch = store.$state.dropFirst().sink { [weak self] state in   // skip the launch value: leave the token where it was saved
             DispatchQueue.main.async {
-                self?.panel.isMovableByWindowBackground = state == .hidden
                 if state == .hidden { self?.returnHome() } else { self?.fitOnScreen() }
             }
         }
         panel.orderFrontRegardless()
         if store.isFirstRun {                     // a brand-new user: show the intro rather than a lone clip in the corner
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
-                MainActor.assumeIsolated { withAnimation(Motion.drawer) { self?.store.state = .compact } }
+                MainActor.assumeIsolated { withAnimation(Motion.drawer) { self?.store.state = self?.store.openState ?? .compact } }
             }
         }
         // Transparent space around the note shouldn't swallow clicks meant for the desktop.
@@ -546,7 +665,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func registerFonts() {
-        for name in ["CormorantGaramond", "CormorantGaramond-Italic", "EBGaramond", "EBGaramond-Italic", "CourierPrime-Regular", "CourierPrime-Italic"] {
+        for name in ["LibreCaslonText-Regular", "LibreCaslonText-Bold", "LibreCaslonText-Italic", "LibreCaslonText-BoldItalic",
+                     "GentiumBookPlus-Regular", "GentiumBookPlus-Bold", "GentiumBookPlus-Italic", "GentiumBookPlus-BoldItalic",
+                     "ShantellSans-Regular", "ShantellSans-Bold", "ShantellSans-Italic", "ShantellSans-BoldItalic"] {
             if let url = Bundle.main.url(forResource: name, withExtension: "ttf") {
                 CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
             }
@@ -599,7 +720,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         applyDockSetting()
     }
 
-    @objc func showNote() { panel.orderFrontRegardless(); withAnimation(Motion.drawer) { store.state = .compact } }
+    @objc func showNote() { panel.orderFrontRegardless(); withAnimation(Motion.drawer) { store.state = store.openState } }
     @objc func hideNote() { withAnimation(Motion.ui) { store.state = .hidden } }
     @objc func copyAll() { store.copyAll() }
 

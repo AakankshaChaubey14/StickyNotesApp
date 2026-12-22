@@ -28,7 +28,7 @@ When adding a Swift file, add it to `SRC=(…)` in `app/build.sh` too.
 ./app/make-dmg.sh       # -> app/build/Sticky.Note.dmg
 ```
 
-Needs Xcode 16+ or recent Command Line Tools (macOS 15 SDK or newer). Older tools fail on `WindowDragGesture`, `pointerStyle` and `onGeometryChange`.
+Needs Xcode 16+ or recent Command Line Tools (macOS 15 SDK or newer). Older tools fail on `pointerStyle`, `onGeometryChange` and `onScrollGeometryChange`.
 
 ## Testing without touching real data
 
@@ -55,10 +55,10 @@ Things to know:
 ## Data and settings
 
 - Tasks: `scrapbook-todos.json`. `TodoItem.runs` is optional, so older files and versions still read it.
-- Notes: `scrapbook-notepad.json`.
+- Notes: the first note's text stays in `scrapbook-notepad.json`, so older versions still read it. Notes 2 to 5 and every note's name live in `scrapbook-notebook.json`. `Store.notepad` is the current note.
 - `todos.json` is the old v1 app's file. It's imported once, read-only, and never written.
 - First run: if none of those three files exist, `Intro` seeds the teaching tasks and welcome note, and the note opens by itself.
-- UserDefaults (bundle `com.aakanksha.stickynote.scrapbook`): `style`, `tab`, `panelX` / `panelY`, `showInDock` (default on), `loginSetupDone`.
+- UserDefaults (bundle `com.aakanksha.stickynote.scrapbook`): `style`, `tab`, `panelX` / `panelY`, `showInDock` (default on), `loginSetupDone`, `showAll` (show more or less, default on).
 
 ## Git and releases
 
@@ -90,11 +90,15 @@ The debug snapshot build can time this with a large task file; aim for roughly 1
 - The Dock icon is on by default, because a crowded menu bar hides the 📎 icon. Users can turn it off in the 📎 menu.
 - Ticked tasks sink below open ones, and new tasks go above ticked ones.
 - The tab bar sits at the top of the note and keeps a fixed width, so it never jumps.
-- Long task lists scroll inside the note (`Store.maxSheetHeight` caps it to the window and screen).
+- Long task lists scroll inside the note (`Store.maxSheetHeight` caps it to the window and screen). The system scroll bar is hidden; `ThinScrollBar` shows a faint one only while scrolling.
+- Show more or less is remembered (`Store.showAll`). Adding a task while the list is short opens it, so the new task is seen; it doesn't change `showAll`.
+- Up to 5 notes (`Store.maxPages`), as sideways tabs in the left margin of the Notes page. Deleting one has the same 5 second undo as clearing the page.
+- The note moves itself (`MoveNote` in `Note.swift`, `Store.moveNote`), not with `WindowDragGesture`, because macOS stops a window's top below the menu bar. Only the clip may go above the visible screen.
+- Folding always tucks the clip against the nearest screen edge. Snapping only when near an edge was tried and not kept.
 - The floating panel has only **B**. Italic (⌘I) and bullets (type `- `, or ⇧⌘7) are keyboard only, on purpose. Bullets are plain `• ` text at the start of a line, so they need no data change.
 - Which task the mouse is over comes from the mouse position (`Store.pointerRow`, set from the app delegate's mouse tracking), not SwiftUI `onHover`. macOS often reported the mouse leaving a task as it reached the ×, so the × hid before it could be clicked.
 - The note only takes clicks on the paper (`Store.hitRect`, with room above for the fastener). A wider margin blocked buttons in apps next to the note.
-- Bold and italic are stored as flags, not fonts, so they survive switching looks. Torn paper fakes bold with an outline (Courier Prime has no bold). Brass gets a light extra outline, because it already writes in semibold.
+- Bold and italic are stored as flags, not fonts, so they survive switching looks. The fonts (Libre Caslon Text, Gentium Book Plus, Shantell Sans) match the website and all have real bold and italic, so `NoteFaces.boldOutline` is 0 for every look. Shantell Sans and Libre Caslon ship as variable fonts; the app bundles static Regular, Bold, Italic and Bold Italic files cut from them.
 
 ## Writing style
 
