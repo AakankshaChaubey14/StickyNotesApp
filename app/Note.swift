@@ -328,7 +328,7 @@ struct NoteView: View {
 
     private var notepad: some View {
         // Grows into the room left in the note (as the task list does), then scrolls
-        NotepadText(doc: $store.notepad, faces: NoteFaces.of(store.style, size: store.style == .torn ? TornFont.size : (theme.font.pointSize * 0.9).rounded()),
+        NotepadText(doc: $store.notepad, faces: NoteFaces.of(store.style, size: theme.font.pointSize),
                     ink: theme.ink, placeholderInk: theme.done, controller: formatControl,
                     maxHeight: max(120, store.maxSheetHeight - max(0, sheetHeight - notepadHeight)),
                     onFocusChange: { editing = $0 }, onScroll: { notesScroll = $0 })

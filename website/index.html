@@ -1,10 +1,22 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Sticky Note Scrapbook (Copy)</title>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
+<title>Sticky Notes</title>
 <meta name="description" content="A free, private to-do list and notepad that hangs on your Mac desktop like a page from a scrapbook. Try it right in your browser.">
 <link rel="icon" href="art/icon.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@dashamsh9">
+<meta name="twitter:title" content="Sticky Notes">
+<meta name="twitter:description" content="A free, private to-do list and notepad that hangs on your Mac desktop like a page from a scrapbook. Try it right in your browser.">
+<meta name="twitter:image" content="https://stickynotes1.com/og-preview.jpg">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://stickynotes1.com/">
+<meta property="og:title" content="Sticky Notes">
+<meta property="og:description" content="A free, private to-do list and notepad that hangs on your Mac desktop like a page from a scrapbook. Try it right in your browser.">
+<meta property="og:image" content="https://stickynotes1.com/og-preview.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Gentium+Book+Plus:ital,wght@0,400;0,700;1,400;1,700&family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&family=Shantell+Sans:ital,wght@0,400;0,700;1,400;1,700&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Shantell+Sans:ital,wght@0,400;0,700;1,400;1,700&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 @font-face{font-family:"Cormorant Garamond";src:url(fonts/CormorantGaramond.woff2);font-weight:300 700}
 @font-face{font-family:"Cormorant Garamond";src:url(fonts/CormorantGaramond-Italic.woff2);font-style:italic;font-weight:300 700}
@@ -18,6 +30,7 @@
   --pink:#cf4b7c; --pink-hi:#e8789f; --pink-soft:#fbe4ec; --rose:#b8406c;
   --display:"Geist",-apple-system,"Helvetica Neue",sans-serif;
   --serif:"Cormorant Garamond","Iowan Old Style",Georgia,serif;
+  --sys:-apple-system,"SF Pro Text","Geist","Helvetica Neue",sans-serif;
   --mono:"Geist Mono",ui-monospace,Menlo,monospace;
   --spring:cubic-bezier(.2,1.25,.35,1); --arrive:cubic-bezier(.16,1,.3,1); --snap:cubic-bezier(.23,1,.32,1); --drift:cubic-bezier(.45,0,.55,1);
 }
@@ -119,7 +132,7 @@ h1,h2,h3,p{margin:0}
 .note .fasten{position:absolute;z-index:4;cursor:pointer;touch-action:none}
 .note .fasten img{display:block;width:100%;pointer-events:none}
 .note .body{position:relative;transition:clip-path .42s var(--arrive),opacity .3s}
-.paper{position:absolute;inset:-14px;z-index:0;pointer-events:none}
+.paper{position:absolute;inset:-60px;z-index:0;pointer-events:none}
 .paper .p-top,.paper .p-bot{position:absolute;left:0;right:0;background-image:var(--paper);background-repeat:no-repeat;background-size:100% auto}
 .paper .p-top{top:0;bottom:var(--B);background-position:top}
 .paper .p-bot{bottom:0;height:var(--B);background-position:bottom}
@@ -141,10 +154,12 @@ h1,h2,h3,p{margin:0}
 .ctl:active{transform:scale(.9)}
 .ctl.menu{left:calc(var(--pl) - 22px);top:14px}
 .ctl.clear{right:14px;top:14px}
+.ctl.menu svg{width:18px;height:18px;stroke-width:1.35}
+.note[data-style="torn"] .ctl.clear{right:58px}   /* clear of the paperclip */
 
-.tabs{display:flex;justify-content:center;margin:0 0 16px calc(var(--pr) - var(--pl))}
-.tabbar{display:flex;align-items:center;gap:2px;padding:3px;border-radius:999px;background:rgba(255,253,247,.9);box-shadow:0 2px 4px rgba(70,52,15,.2);font:500 11px/1 var(--display);color:#2a251e}
-.tab{display:flex;align-items:center;gap:5px;border:0;background:none;padding:6px 10px;border-radius:999px;cursor:pointer;color:rgba(42,37,30,.6);transition:background .2s,color .2s}
+.tabs{display:flex;justify-content:center;margin:0 0 14px calc(var(--pr) - var(--pl))}
+.tabbar{display:flex;align-items:center;gap:2px;padding:3px;border-radius:999px;background:rgba(240,234,221,.2);box-shadow:inset 0 0 0 1px rgba(42,37,30,.1);font:500 11px/1 var(--sys);color:#2a251e}
+.tab{display:flex;align-items:center;gap:5px;border:0;background:none;font:inherit;height:24px;padding:0 10px;border-radius:999px;cursor:pointer;color:rgba(42,37,30,.6);transition:background .2s,color .2s}
 .tab svg{width:11px;height:11px}
 .tab[aria-selected="true"]{background:rgba(42,37,30,.09);color:#2a251e}
 .tabbar .div{width:1px;height:14px;background:rgba(42,37,30,.15);margin:0 3px}
@@ -177,11 +192,27 @@ h1,h2,h3,p{margin:0}
 .row.add input::placeholder{color:var(--done);opacity:1}
 .row.dragging{z-index:5;transition:none!important}
 .row.dragging::before{content:"";position:absolute;inset:-2px -10px;border-radius:8px;background:rgba(255,253,247,.7);box-shadow:0 10px 24px -8px rgba(70,52,15,.35);z-index:-1}
-.more{align-self:flex-end;margin-top:6px;display:flex;align-items:center;gap:4px;border:0;background:none;font:italic 400 calc(var(--size)*.72)/1 var(--font);color:var(--done);cursor:pointer;padding:4px 2px}
+.more{align-self:flex-end;margin-top:6px;display:flex;align-items:center;gap:4px;border:0;background:none;font:italic 400 var(--msize)/1 var(--font);color:var(--done);cursor:pointer;padding:4px 2px}
 .more svg{width:9px;height:9px;transition:transform .3s var(--snap)}
 .note.expanded .more svg{transform:rotate(180deg)}
-.notes{outline:none;font-size:var(--size);line-height:var(--lead);text-wrap:pretty;min-height:150px;cursor:text;user-select:text;-webkit-user-select:text}
+.notes{outline:none;font-size:var(--size);line-height:var(--lead);min-height:150px;cursor:text;user-select:text;-webkit-user-select:text}
 .notes b,.notes strong{font-weight:700}
+.note[data-style="brass"] .notes b{-webkit-text-stroke:.4px}
+.notes .bul{padding-left:var(--bul);text-indent:calc(-1*var(--bul))}   /* wrapped lines start under the words, not the dot */
+.notes.empty::before{content:"Write anything…";float:left;height:0;font-style:italic;color:var(--done);pointer-events:none}
+
+/* up to five notes, as sideways tabs in the left margin (Note.swift, pageTabs) */
+#notesPane{position:relative}
+.pages{position:absolute;left:calc((var(--pl) + 19px)/-2);top:0;display:flex;flex-direction:column;align-items:center;gap:6.5px}
+.pages button{width:19px;padding:0;border:0;display:grid;place-items:center;cursor:pointer;color:var(--ink);background:color-mix(in srgb,var(--ink) 7%,transparent);transition:background .2s}
+.pages button:hover{background:color-mix(in srgb,var(--ink) 11%,transparent)}
+.ptab{padding:8px 0!important;border-radius:6px;font:500 10.5px/19px var(--sys)}
+.ptab span{writing-mode:vertical-rl;rotate:180deg;max-height:68px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;opacity:.6}
+.ptab[aria-selected="true"],.ptab[aria-selected="true"]:hover{font-weight:600;background:#f0eadd;box-shadow:0 1px 3px rgba(70,52,15,.2),inset 0 0 0 1px color-mix(in srgb,var(--ink) 12%,transparent)}
+.ptab[aria-selected="true"] span{opacity:1}
+.padd{height:19px;border-radius:50%}
+.padd svg{width:9px;height:9px;opacity:.55}
+.prename{position:absolute;left:0;top:0;z-index:6;width:160px;padding:5px 10px;border:0;outline:none;border-radius:999px;background:#f0eadd;color:#2a251e;font:500 12px/1.3 var(--display);box-shadow:0 2px 5px rgba(70,52,15,.22),inset 0 0 0 1px rgba(42,37,30,.15)}
 
 /* pulsing ring on whatever the hint points at */
 .pulse{animation:ring 1.5s ease-out infinite}
@@ -397,7 +428,7 @@ figcaption span{color:var(--muted);font-size:14px}
 .pic.ontop{position:relative;background:linear-gradient(160deg,#3a3f4f,#1c1e26)}
 .pic.ontop::before{content:"▶  12:41";position:absolute;left:16px;bottom:14px;font:600 11px var(--mono);color:rgba(255,255,255,.7)}
 .pic.ontop::after{content:"";position:absolute;left:80px;right:16px;bottom:19px;height:3px;border-radius:2px;background:linear-gradient(90deg,var(--pink-hi) 40%,rgba(255,255,255,.25) 40%)}
-.pic.ontop img{width:auto;height:84%;object-fit:contain;position:relative;z-index:1;--f:10%}
+.pic.ontop img{width:auto;height:84%;object-fit:contain;position:relative;z-index:1;-webkit-mask-image:none;mask-image:none}
 .reason .rtxt{padding:22px 22px 26px;display:flex;flex-direction:column;gap:8px}
 h3{font:600 19px/1.2 var(--display);letter-spacing:-.015em}
 .reason p{color:var(--muted);font-size:15px}
@@ -428,6 +459,8 @@ footer a{color:var(--muted)}
   *,*::before,*::after{animation-duration:.01s!important;animation-delay:0s!important;transition-duration:.01s!important}
 }
 </style>
+</head>
+<body>
 
 <div class="sky" aria-hidden="true" id="sky"></div>
 
@@ -521,7 +554,7 @@ footer a{color:var(--muted)}
               <div class="content" id="content">
                 <div class="tabs"><div class="tabbar">
                   <button class="tab" id="tabTodo" aria-selected="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><rect x="1" y="1.5" width="3" height="3" rx=".6"/><circle cx="2.5" cy="8.5" r="1.5"/><path d="M6 3h5M6 8.5h5"/></svg>To-do</button>
-                  <button class="tab" id="tabNotes" aria-selected="false"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"><rect x="1" y="1.5" width="10" height="9" rx="1.5"/><path d="M3.5 4.5h5M3.5 6.5h5M3.5 8.5h3"/></svg>Notes</button>
+                  <button class="tab" id="tabNotes" aria-selected="false"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"><rect x="1" y="1.5" width="10" height="9" rx="1.5"/><path d="M1.6 3h8.8" stroke-width="2"/><path d="M3.5 6.2h5M3.5 8.2h5" stroke-width="1"/></svg>Notes</button>
                   <span class="div"></span>
                   <button class="bold" id="boldBtn" disabled aria-label="Bold">B</button>
                 </div></div>
@@ -530,7 +563,7 @@ footer a{color:var(--muted)}
                   <div class="row add" id="addRow"><span class="box"></span><input id="addInput" placeholder="Add a task" aria-label="Add a task" maxlength="80"></div>
                   <button class="more" id="more"></button>
                 </div>
-                <div id="notesPane" hidden><div class="notes" id="notes" contenteditable="true" spellcheck="false" aria-label="Notes"></div></div>
+                <div id="notesPane" hidden><div class="pages" id="pages" role="tablist" aria-label="Your notes"></div><div class="notes" id="notes" contenteditable="true" spellcheck="false" aria-label="Notes"></div></div>
               </div>
             </div>
           </div>
@@ -592,7 +625,7 @@ footer a{color:var(--muted)}
     </div>
     <div class="reasons">
       <article class="reason shell"><div class="core">
-        <div class="pic ontop"><img src="gallery/brass-2-default.jpg" width="367" alt="The note floating over a video that is playing"></div>
+        <div class="pic ontop"><img src="gallery/brass-2-float.webp" width="367" alt="The note floating over a video that is playing"></div>
         <div class="rtxt"><h3>Floats on top of everything</h3><p>It stays above every app, even a full-screen video or a call, so nothing that pops into your head goes unnoted.</p></div>
       </div></article>
       <article class="reason shell"><div class="core">
@@ -687,11 +720,11 @@ footer a{color:var(--muted)}
 
   // ── The three looks, measured from the app (Note.swift Theme)
   var T = {
-    brass:{w:300, pad:[46,30,22,36], font:"'Libre Caslon Text',serif", weight:400, size:17.5, lead:1.4, ink:'#2a251e', done:'#9b9183', strike:'#3a2f22', tick:'#2a251e', rad:'2.5px', B:110,
+    brass:{w:300, pad:[46,30,22,36], font:"'Cormorant Garamond',serif", weight:600, size:22, lead:1.182, msize:18, bul:.59, ink:'#2a251e', done:'#9b9183', strike:'#3a2f22', tick:'#2a251e', rad:'2.5px', B:156,
       paper:'art/paper-brass.webp', fasten:{src:'art/clip-note.png', w:140, x:80, y:-44}, token:'art/token-brass.png', tokenY:-40, icon:'art/clip.png', name:'Brass clip'},
-    wax:{w:300, pad:[56,30,28,38], font:"'Gentium Book Plus',serif", weight:400, size:18.5, lead:1.34, ink:'#323a2c', done:'#9aa290', strike:'#5b6a4b', tick:'#5b6a4b', rad:'50%', B:60,
+    wax:{w:300, pad:[56,30,28,38], font:"'EB Garamond',serif", weight:400, size:21, lead:1.286, msize:17, bul:.515, ink:'#323a2c', done:'#9aa290', strike:'#5b6a4b', tick:'#5b6a4b', rad:'50%', B:106,
       paper:'art/paper-wax.webp', fasten:{src:'art/seal-note.png', w:104, x:98, y:-54}, token:'art/token-wax.png', tokenY:-50, icon:'art/seal.png', name:'Wax seal'},
-    torn:{w:332, pad:[44,52,42,40], font:"'Shantell Sans',cursive", weight:400, size:16, lead:1.42, ink:'#2d2d2b', done:'#9a968e', strike:'#55534f', tick:'#3c3b38', rad:'2px', B:70,
+    torn:{w:332, pad:[44,52,42,40], font:"'Shantell Sans',cursive", weight:400, size:16, lead:1.42, msize:14, bul:.81, ink:'#2d2d2b', done:'#9a968e', strike:'#55534f', tick:'#3c3b38', rad:'2px', B:116,
       paper:'art/paper-torn.webp', fasten:{src:'art/paperclip-note.png', w:54, x:262, y:-34}, token:'art/token-torn.png', tokenY:-40, icon:'art/star.png', name:'Torn paper',
       stars:[[44,-10,'left:-29px;top:-33px'],[34,14,'right:-38px;bottom:-34px'],[26,-8,'right:-4px;bottom:-46px']]}
   };
@@ -703,10 +736,11 @@ footer a{color:var(--muted)}
     tasks:[{id:uid(),text:'Call grandma',done:false},{id:uid(),text:'Return library books',done:false},
            {id:uid(),text:'Book the dentist',done:false},{id:uid(),text:'Buy washi tape',done:false},
            {id:uid(),text:'Water the plants',done:true}],
-    notes:'<div><b>Japan 2026 - scrapbooking ideas</b></div><div>• Keep all of the polaroids on one page.</div>',
+    pages:[{title:'Note 1', html:'<div><b>Japan 2026 - scrapbooking ideas</b></div><div>• Keep all of the polaroids on one page.</div>'}], page:0,
     style:'wax', tab:'todo', expanded:true, tries:{}, pos:null }; };
   var S;
   try { S = JSON.parse(localStorage.getItem(KEY)) || fresh(); } catch(e){ S = fresh(); }
+  if (!S.pages){ S.pages = [{title:'Note 1', html:S.notes || ''}]; S.page = 0; delete S.notes; }   // saved before there were note tabs
   function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
 
   function tick(){ var d = new Date();
@@ -716,8 +750,8 @@ footer a{color:var(--muted)}
   function applyStyle(){
     var t = T[S.style], st = note.style;
     note.dataset.style = S.style;
-    [['--w',t.w+'px'],['--font',t.font],['--weight',t.weight],['--size',t.size+'px'],['--lead',t.lead],['--ink',t.ink],['--done',t.done],['--strike',t.strike],['--tick',t.tick],['--rad',t.rad],
-     ['--pt',t.pad[0]+'px'],['--pr',t.pad[1]+'px'],['--pb',t.pad[2]+'px'],['--pl',t.pad[3]+'px'],['--paper','url('+t.paper+')'],['--B',t.B+'px']].forEach(function(p){ st.setProperty(p[0], p[1]); });
+    [['--w',t.w+'px'],['--font',t.font],['--weight',t.weight],['--size',t.size+'px'],['--msize',t.msize+'px'],['--bul',t.bul+'em'],['--lead',t.lead],['--ink',t.ink],['--done',t.done],['--strike',t.strike],['--tick',t.tick],['--rad',t.rad],
+     ['--pt',t.pad[0]+'px'],['--pr',t.pad[1]+'px'],['--pb',t.pad[2]+'px'],['--pl',t.pad[3]+'px'],['--B',t.B+'px']].forEach(function(p){ st.setProperty(p[0], p[1]); });
     var f = $('fasten'); f.style.width = t.fasten.w+'px'; f.style.left = t.fasten.x+'px'; f.style.top = t.fasten.y+'px'; $('fastenImg').src = t.fasten.src;
     var tk = $('token'); $('tokenImg').src = t.token; tk.style.left = (t.w/2 - 74)+'px'; tk.style.top = t.tokenY+'px';
     var d = $('decos'); d.innerHTML = '';
@@ -796,7 +830,8 @@ footer a{color:var(--muted)}
   $('addInput').addEventListener('keydown', function(e){
     if (e.key !== 'Enter') return;
     var v = this.value.trim(); if (!v) return;
-    S.tasks.splice(openCount(), 0, {id:uid(), text:v, done:false}); this.value = '';
+    S.tasks.unshift({id:uid(), text:v, done:false});   // first in the list, like the app
+    this.value = '';
     if (openCount() > 2) S.expanded = true;
     save(); render(true); achieve('add');
   });
@@ -840,12 +875,67 @@ footer a{color:var(--muted)}
     $('boldBtn').disabled = tab !== 'notes';
     if (user && !reduce) body.animate([{opacity:.6},{opacity:1}], {duration:200});
     if (user && tab === 'notes') setTimeout(function(){ var n = $('notes'); n.focus(); var r = document.createRange(); r.selectNodeContents(n); r.collapse(false); getSelection().removeAllRanges(); getSelection().addRange(r); }, 60);
+    if (tab === 'notes') markPage();
     clampNote(); nextHint();
   }
   $('tabTodo').onclick = function(){ setTab('todo', true); };
   $('tabNotes').onclick = function(){ setTab('notes', true); };
   var notes = $('notes');
-  notes.innerHTML = S.notes;
+  var MAXP = 5, pagesEl = $('pages');
+  function showPage(){ notes.innerHTML = S.pages[S.page].html; markEmpty(); }
+  function markEmpty(){ notes.classList.toggle('empty', !notes.textContent);
+    Array.prototype.forEach.call(notes.children, function(d){ if (d.tagName === 'DIV') d.classList.toggle('bul', /^• /.test(d.textContent)); }); }
+  function keepPage(){ markEmpty(); S.pages[S.page].html = notes.innerHTML; save(); }
+  function renderPages(){
+    pagesEl.innerHTML = '';
+    S.pages.forEach(function(p, i){ var b = document.createElement('button'), t = document.createElement('span');
+      b.className = 'ptab'; b.setAttribute('role', 'tab'); b.title = p.title; t.textContent = p.title; b.appendChild(t);
+      b.onclick = function(){ selectPage(i); };
+      b.ondblclick = function(){ renamePage(i); };
+      b.oncontextmenu = function(e){ e.preventDefault(); pageMenu(i, b); };
+      pagesEl.appendChild(b); });
+    if (S.pages.length < MAXP){ var a = document.createElement('button'); a.className = 'padd'; a.setAttribute('aria-label', 'New note'); a.title = 'New note';
+      a.innerHTML = '<svg viewBox="0 0 10 10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 1.2v7.6M1.2 5h7.6"/></svg>';
+      a.onclick = addPage; pagesEl.appendChild(a); }
+    markPage();
+  }
+  function markPage(){
+    pagesEl.querySelectorAll('.ptab').forEach(function(b, i){ b.setAttribute('aria-selected', i === S.page); });
+    notes.style.minHeight = Math.max(4 * T[S.style].size * T[S.style].lead, pagesEl.offsetHeight) + 'px';   // tall enough for the tabs beside it
+  }
+  function selectPage(i){
+    if (i === S.page) return;
+    S.page = i; save(); showPage(); markPage(); clampNote();
+    if (!reduce) notes.animate([{opacity:0},{opacity:1}], {duration:200});
+  }
+  function addPage(){
+    if (S.pages.length >= MAXP) return;
+    var n = S.pages.length + 1; while (S.pages.some(function(p){ return p.title === 'Note ' + n; })) n++;
+    S.pages.push({title:'Note ' + n, html:''}); S.page = S.pages.length - 1; save(); showPage(); renderPages(); clampNote();
+    if (!reduce) pagesEl.children[S.page].animate([{opacity:0, transform:'translateY(-4px)'},{opacity:1, transform:'none'}], {duration:200, easing:'ease-out'});
+  }
+  function renamePage(i){
+    selectPage(i);
+    var f = document.createElement('input'), over = false; f.className = 'prename'; f.maxLength = 40; f.value = S.pages[i].title; f.setAttribute('aria-label', 'Name this note');
+    function end(keep){ if (over) return; over = true; var v = f.value.trim(); f.remove(); if (keep && v && S.pages[i]){ S.pages[i].title = v; save(); renderPages(); clampNote(); } }
+    f.onkeydown = function(e){ if (e.key === 'Enter') end(true); else if (e.key === 'Escape') end(false); };
+    f.onblur = function(){ end(true); };
+    $('notesPane').appendChild(f); f.focus(); f.select();
+  }
+  function deletePage(i){
+    if (S.pages.length < 2) return;
+    undo = {page:S.pages[i], at:i}; S.pages.splice(i, 1);
+    if (S.page > i || S.page === S.pages.length) S.page--;
+    save(); showPage(); renderPages(); clampNote(); showToast('Note deleted');
+  }
+  function pageMenu(i, b){
+    closePicker(); picker = document.createElement('div'); picker.className = 'picker';
+    [['Rename…', function(){ renamePage(i); }], ['Delete note', function(){ deletePage(i); }]].slice(0, S.pages.length > 1 ? 2 : 1).forEach(function(m){
+      var o = document.createElement('button'); o.textContent = m[0]; o.onclick = function(ev){ ev.stopPropagation(); closePicker(); m[1](); }; picker.appendChild(o); });
+    var at = rel(b), nb = rel(body); picker.style.left = (at.x - nb.x + 24) + 'px'; picker.style.top = (at.y - nb.y) + 'px';
+    body.appendChild(picker);
+  }
+  showPage(); renderPages();
   notes.addEventListener('input', function(){
     var sel = getSelection(), n = sel.anchorNode;   // "- " at the start of a line becomes a bullet
     if (n && n.nodeType === 3){
@@ -857,7 +947,7 @@ footer a{color:var(--muted)}
         if (same){ var rg = document.createRange(); rg.setStart(first, Math.min(off, first.textContent.length)); rg.collapse(true); sel.removeAllRanges(); sel.addRange(rg); }
       }
     }
-    S.notes = notes.innerHTML; save(); achieve('note'); clampNote();
+    keepPage(); achieve('note'); clampNote();
   });
   notes.addEventListener('keydown', function(e){
     if (e.key !== 'Enter') return;   // Return continues a bullet list; Return on an empty bullet ends it
@@ -868,7 +958,7 @@ footer a{color:var(--muted)}
       if (txt === '• '){ line.textContent = ''; line.appendChild(document.createElement('br')); return; }
       document.execCommand('insertParagraph'); document.execCommand('insertText', false, '• '); }
   });
-  $('boldBtn').addEventListener('mousedown', function(e){ e.preventDefault(); document.execCommand('bold'); S.notes = notes.innerHTML; save(); });
+  $('boldBtn').addEventListener('mousedown', function(e){ e.preventDefault(); document.execCommand('bold'); keepPage(); });
 
   // ── Look picker
   var picker;
@@ -890,11 +980,11 @@ footer a{color:var(--muted)}
   function setLook(k){
     if (k === S.style) return;
     achieve('look');
-    if (reduce){ S.style = k; save(); applyStyle(); render(); return; }
+    if (reduce){ S.style = k; save(); applyStyle(); markPage(); render(); return; }
     note.classList.add('swap-out');
     setTimeout(function(){
       note.classList.remove('swap-out', 'in-brass', 'in-wax', 'in-torn');
-      S.style = k; save(); applyStyle(); render();
+      S.style = k; save(); applyStyle(); markPage(); render();
       void note.offsetWidth; note.classList.add('in-' + k);
       if (k === 'wax') setTimeout(ripple, 520);
       setTimeout(function(){ note.classList.remove('in-' + k); }, 1500);
@@ -909,7 +999,7 @@ footer a{color:var(--muted)}
   // ── Start fresh, with undo
   var undo = null, toastEl = null;
   $('clearBtn').onclick = function(){
-    if (S.tab === 'notes'){ undo = {notes:S.notes}; S.notes = ''; notes.innerHTML = ''; }
+    if (S.tab === 'notes'){ undo = {notes:S.pages[S.page].html, at:S.page}; S.pages[S.page].html = ''; showPage(); }
     else { undo = {tasks:S.tasks.slice()}; S.tasks = []; rowEls = {}; }
     save(); render(); showToast(S.tab === 'notes' ? 'Notes cleared' : 'Page cleared');
   };
@@ -918,7 +1008,8 @@ footer a{color:var(--muted)}
     toastEl = document.createElement('div'); toastEl.className = 'toast';
     toastEl.innerHTML = msg + ' <button>Undo</button>';
     toastEl.querySelector('button').onclick = function(){
-      if (undo.tasks) S.tasks = undo.tasks; if (undo.notes != null){ S.notes = undo.notes; notes.innerHTML = S.notes; }
+      if (undo.tasks) S.tasks = undo.tasks; if (undo.notes != null && S.pages[undo.at]){ S.pages[undo.at].html = undo.notes; showPage(); }
+      if (undo.page && S.pages.length < MAXP){ S.pages.splice(undo.at, 0, undo.page); S.page = undo.at; showPage(); renderPages(); }
       undo = null; save(); render(true); toastEl.remove(); toastEl = null; };
     body.appendChild(toastEl);
     var me = toastEl; setTimeout(function(){ if (toastEl === me){ me.remove(); toastEl = null; } }, 5000);
@@ -937,6 +1028,8 @@ footer a{color:var(--muted)}
     return {x: W - t.w - 76, y: 110};
   }
   function clampNote(){
+    // two lengths of each paper, so its slanted edge and crease meet up where the picture is joined
+    var pt = T[S.style].paper; note.style.setProperty('--paper', 'url(' + (body.offsetHeight > 430 ? pt : pt.replace('.webp', '-s.webp')) + ')');
     var W = screen.clientWidth, t = T[S.style];
     var h = note.classList.contains('folded') ? 120 : body.offsetHeight;
     var H = screen.clientHeight;
@@ -1188,11 +1281,15 @@ footer a{color:var(--muted)}
     tag('feeling fancy? new look', $('menuBtn')); await sleep(700, id); await moveTo($('menuBtn'), 700, id); tap(); $('menuBtn').click(); await sleep(600, id);
     var opt = picker && picker.querySelectorAll('button')[1]; if (opt){ await moveTo(opt, 500, id); tap(); opt.click(); } await sleep(1700, id);
     tag('plus a notepad for everything else', $('tabNotes')); await sleep(800, id); await moveTo($('tabNotes'), 700, id); tap(); setTab('notes'); await sleep(500, id);
-    notes.innerHTML = ''; S.notes = '';
+    S.pages = [{title:'Note 1', html:''}]; S.page = 0; showPage(); renderPages();
     tag('bold for a heading', $('boldBtn')); await sleep(700, id); await moveTo($('boldBtn'), 600, id); tap(); await sleep(250, id);
     hint.classList.add('gone'); arrows.classList.add('gone');
     await moveTo({x: cx - 40, y: cy + 90}, 500, id);
     await typeNotes('*Japan 2026 - scrapbooking ideas*\n- Keep all of the polaroids on one page.|\n- attach plane tickets - buy tape!', id); await sleep(1100, id);
+    var plus = pagesEl.querySelector('.padd'); tag('another idea? add a note', plus); await sleep(700, id); await moveTo(plus, 700, id); tap(); addPage(); await sleep(500, id);
+    hint.classList.add('gone'); arrows.classList.add('gone');
+    await typeNotes('Gift ideas for grandma', id); await sleep(700, id);
+    var one = pagesEl.children[0]; tag('up to 5 notes, one click apart', one); await sleep(700, id); await moveTo(one, 600, id); tap(); selectPage(0); await sleep(1100, id);
     tag('back to your to-do list', $('tabTodo')); await sleep(600, id);
     await moveTo($('tabTodo'), 600, id); tap(); setTab('todo'); notes.blur(); await sleep(700, id);
     tag('it floats over every app…', $('spdots'), 'under'); await sleep(900, id);
@@ -1214,7 +1311,7 @@ footer a{color:var(--muted)}
     cursorEl.classList.remove('on', 'grab'); cap.classList.remove('on'); hint.classList.add('gone'); arrows.classList.add('gone'); hintKey = null; delete H.__demo;
     if (!reduce){ note.animate([{opacity:1},{opacity:0}], {duration:250, fill:'forwards'}); await new Promise(function(r){ setTimeout(r, 260); }); }
     // put the visitor's own note back exactly as it was
-    S = JSON.parse(saved); save(); notes.innerHTML = S.notes; list.innerHTML = ''; rowEls = {};
+    S = JSON.parse(saved); save(); showPage(); renderPages(); list.innerHTML = ''; rowEls = {};
     note.classList.remove('swap-out','in-brass','in-wax','in-torn'); applyStyle(); setTab(S.tab || 'todo'); render(); go(0);
     // a finished demo hands over folded, with the clip saying "your turn" (unless they already opened it themselves)
     var handOver = (id === runId || wantTry) && !S.tries.open;
@@ -1254,13 +1351,13 @@ footer a{color:var(--muted)}
   }); });
 
   // ── Boot: wake the screen, drop the clip in, then invite a click
-  Object.keys(T).forEach(function(k){ [T[k].paper, T[k].fasten.src, T[k].token].forEach(function(u){ var i = new Image(); i.decoding = 'async'; i.src = u; if (i.decode) i.decode().catch(function(){}); }); });
+  Object.keys(T).forEach(function(k){ [T[k].paper, T[k].paper.replace('.webp', '-s.webp'), T[k].fasten.src, T[k].token].forEach(function(u){ var i = new Image(); i.decoding = 'async'; i.src = u; if (i.decode) i.decode().catch(function(){}); }); });
   applyStyle(); setTab(S.tab || 'todo'); render(); updateFound(false);
   note.classList.add('folded'); layout();
   if (document.fonts){
     // load all three looks up front, so switching never measures a fallback face
     var faces = [];
-    Object.keys(T).forEach(function(k){ ['400','700','italic 400'].forEach(function(v){ faces.push(document.fonts.load(v + ' 16px ' + T[k].font)); }); });
+    Object.keys(T).forEach(function(k){ ['400','600','700','italic 400'].forEach(function(v){ faces.push(document.fonts.load(v + ' 16px ' + T[k].font)); }); });
     var refit = function(){ document.fonts.ready.then(function(){ layout(); render(); }); };
     Promise.all(faces).then(refit, refit);
   }

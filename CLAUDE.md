@@ -109,7 +109,7 @@ The debug snapshot build can time this with a large task file; aim for roughly 1
 - The floating panel has only **B**. Italic (⌘I) and bullets (type `- `, or ⇧⌘7) are keyboard only, on purpose. Bullets are plain `• ` text at the start of a line, so they need no data change.
 - Which task the mouse is over comes from the mouse position (`Store.pointerRow`, set from the app delegate's mouse tracking), not SwiftUI `onHover`. macOS often reported the mouse leaving a task as it reached the ×, so the × hid before it could be clicked.
 - The note only takes clicks on the paper (`Store.hitRect`, with room above for the fastener). A wider margin blocked buttons in apps next to the note.
-- Bold and italic are stored as flags, not fonts, so they survive switching looks. Brass writes in Cormorant Garamond SemiBold, so its bold gets a light extra outline; wax in EB Garamond; torn paper in Shantell Sans Regular 16, as on the website (static files cut from the variable font, with their line height set to 1.42). Notes are set at 0.9x the task size, except on torn paper, where both are 16. v2.8's Libre Caslon and Gentium were tried and reverted.
+- Bold and italic are stored as flags, not fonts, so they survive switching looks. Brass writes in Cormorant Garamond SemiBold, so its bold gets a light extra outline; wax in EB Garamond; torn paper in Shantell Sans Regular 16, as on the website (static files cut from the variable font, with their line height set to 1.42). Notes are set at the same size as tasks. v2.8's Libre Caslon and Gentium were tried and reverted.
 
 ## Writing style
 
